@@ -41,4 +41,4 @@ trasformato in un tracciato SVG dentro `index.html`: l'app non carica caratteri 
 
 ## Versione
 
-9.3.1
+9.3.2
