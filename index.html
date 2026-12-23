@@ -2,7 +2,7 @@
 <html lang="it" data-tema="chiaro">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-vVxF4aFwnCrKhC8kbvYGeO0fruLj2OIa3KFURd8zlEQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-o1B6vvEpWnqfX4q95HCe/F6QuB8ruIEsMq8TwvchJd8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>folio</title>
 <meta name="description" content="Blocco note semplice. Le pagine restano sul tuo dispositivo.">
@@ -114,11 +114,20 @@ body[data-modo="ricerca"] #barra > .cresce{display:none}
 .segmenti button.scelto{background:var(--carta);color:var(--inchiostro);font-weight:600;box-shadow:var(--ombra)}
 #stato{
   width:26px;height:26px;display:grid;place-items:center;flex:none;color:var(--tenue);
-  opacity:0;transition:opacity .35s;
+  opacity:0;transition:opacity .35s;pointer-events:none;
 }
+/* 9.3: con Dropbox collegato l'icona resta fissa ed è il tasto "Sincronizza ora": gira mentre allinea, rossa se qualcosa non va */
+#stato.sync{opacity:1;pointer-events:auto;cursor:pointer}
+#stato.sync svg{width:20px;height:20px;stroke-width:1.7}
+#stato.sync.gira{color:var(--ottone)}
+#stato.sync.gira svg{animation:tiraGiro .9s linear infinite}
+#stato.sync.errore{color:var(--allarme)}
+/* 9.3: promemoria discreto (backup da fare) sull'ingranaggio */
+#bImpostazioni{position:relative}
+#bImpostazioni.con-punto::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--ottone-vivo);box-shadow:0 0 0 2px var(--carta)}
 #stato svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #stato.visibile{opacity:.85}
-#stato.visibile svg{animation:giro .6s ease-out}
+#stato.visibile:not(.sync) svg{animation:giro .6s ease-out}
 #stato.male{opacity:1;color:var(--allarme)}
 @keyframes giro{from{transform:rotate(-140deg)}to{transform:rotate(0)}}
 
@@ -249,6 +258,23 @@ html[data-tema] .cap-sezione .mini.piu:hover{background:var(--ottone-tenue)}
 .maniglia.colonna{width:26px;height:16px}
 .maniglia svg{width:12px;height:12px;fill:currentColor}
 .linea-posto{position:absolute;background:var(--ottone);border-radius:2px;pointer-events:none}
+/* 9.3: la presa per spostare una riga: piccola, nel margine sinistro, mai sopra il testo */
+.presa-blocco{
+  position:absolute;z-index:5;width:14px;height:22px;border-radius:5px;display:grid;place-items:center;
+  color:var(--tenue);opacity:.5;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;transition:opacity .15s,background .15s,color .15s;
+}
+.presa-blocco::before{content:"";position:absolute;inset:-5px -3px}
+.presa-blocco:hover,.presa-blocco.attiva{opacity:1;color:var(--ottone);background:var(--ottone-tenue)}
+.presa-blocco.attiva{cursor:grabbing;transition:top .16s cubic-bezier(.2,.8,.2,1)}
+.presa-blocco svg{width:10px;height:10px;fill:currentColor;pointer-events:none}
+.ombra-blocco{
+  position:absolute;z-index:3;pointer-events:none;border-radius:7px;
+  background:color-mix(in srgb, var(--ottone) 12%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ottone) 42%, transparent);
+}
+.ombra-blocco.scorre{transition:top .16s cubic-bezier(.2,.8,.2,1),height .16s}
+body.sposto-riga,body.sposto-riga *{cursor:grabbing !important;user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){ .presa-blocco{opacity:.65} .presa-blocco::before{inset:-11px -10px -11px -6px} }
 #corpo .in-spostamento,#corpo .in-spostamento td,#corpo .in-spostamento th{background:var(--ottone-tenue)}
 #titolo{width:100%;border:0;background:none;font:700 28px/1.2 var(--corpo);letter-spacing:-.015em;margin-bottom:0;padding:0}
 #titolo::placeholder{color:var(--tenue);opacity:.55}
@@ -326,7 +352,7 @@ button.voce-som.chiusa::after{content:" \203A";color:var(--ottone)}
   font:14.5px/1.6 var(--mono);resize:vertical;
 }
 
-/* ---------- barra strumenti: in alto, sopra la tastiera, o libera ---------- */
+/* ---------- barra strumenti: in alto, sopra la tastiera, libera, o in verticale su un lato ---------- */
 #strumenti{
   z-index:6;flex:none;order:0;margin:4px auto 0;width:calc(100% - 24px);max-width:var(--colonna);
   background:var(--superficie);border:0;border-radius:12px;
@@ -370,6 +396,27 @@ button.voce-som.chiusa::after{content:" \203A";color:var(--ottone)}
 #strumenti.sganciata{transform:scale(1.03);box-shadow:0 12px 30px rgba(40,30,15,.28);transition:transform .15s}
 #strumenti{-webkit-touch-callout:none;user-select:none}
 .guida-barra{position:absolute;left:12px;right:12px;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--ottone);opacity:.7;z-index:7;pointer-events:none}
+.guida-barra.verticale{right:auto;bottom:12px;width:3px;height:auto;margin:0}
+/* 9.3: barra in verticale, agganciata al bordo sinistro o destro del Foglio (solo su schermi larghi).
+   Gli attrezzi stanno in colonna e, se non ci stanno tutti, scorrono; il Foglio le lascia il suo spazio. */
+#strumenti[data-pos="sinistra"],#strumenti[data-pos="destra"]{
+  position:absolute;margin:0;width:auto;max-width:none;z-index:8;flex-direction:row;align-items:flex-start;
+  box-shadow:0 6px 20px rgba(40,30,15,.2);
+}
+#strumenti[data-pos="sinistra"]{flex-direction:row-reverse}
+#strumenti:is([data-pos="sinistra"],[data-pos="destra"]) .riga-barra{flex-direction:column;max-height:var(--alto-barra,70vh)}
+#strumenti:is([data-pos="sinistra"],[data-pos="destra"]) .attrezzi{flex-direction:column;overflow-x:hidden;overflow-y:auto;flex:1 1 auto;min-height:0}
+#strumenti:is([data-pos="sinistra"],[data-pos="destra"]) .att{width:38px;min-width:38px;height:33px;padding:0;font-size:11.5px}
+#strumenti:is([data-pos="sinistra"],[data-pos="destra"]) .sep{width:20px;height:1px;margin:3px 0}
+#strumenti:is([data-pos="sinistra"],[data-pos="destra"]) .avvolgi{width:38px;height:30px}
+#strumenti:is([data-pos="sinistra"],[data-pos="destra"]) #barraImmagine{border-bottom:0;padding:0}
+#strumenti[data-pos="sinistra"] #barraImmagine{border-left:1px solid var(--bordo);padding-left:4px}
+#strumenti[data-pos="destra"] #barraImmagine{border-right:1px solid var(--bordo);padding-right:4px}
+#strumenti:is([data-pos="sinistra"],[data-pos="destra"]).arrotolata{width:auto;right:auto}
+.avvolgi[data-verso="su"] svg{transform:rotate(-90deg)}
+.avvolgi[data-verso="giu"] svg{transform:rotate(90deg)}
+body[data-barra="sinistra"] :is(.foglio,.rimandi){margin-left:max(64px, calc((100% - var(--colonna)) / 2))}
+body[data-barra="destra"] :is(.foglio,.rimandi){margin-right:max(64px, calc((100% - var(--colonna)) / 2))}
 
 /* ---------- testo del foglio ---------- */
 :is(#corpo,#corpo>.tessera)>*:first-child{margin-top:0}
@@ -588,6 +635,9 @@ body[data-sola-lettura] #strumenti,body[data-sola-lettura] #barraImmagine{displa
 html[data-tema="scuro"] .avviso button{color:#82531A}
 @keyframes sali{from{opacity:0;transform:translateY(8px)}}
 .avvertenza{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:13.5px;color:var(--inchiostro);line-height:1.5;background:var(--superficie-2)}
+.avvertenza.attenzione{display:flex;gap:8px;align-items:flex-start;font-weight:600;box-shadow:inset 0 0 0 1px var(--ottone-vivo)}
+.blocco-imp .avvertenza.attenzione{background:var(--ottone-tenue)}
+.avvertenza.attenzione .tratto{color:var(--ottone);margin-top:2px}
 /* ---------- importazione e altri pannelli (9.0) ---------- */
 .sotto-titolo{margin:-2px 0 12px;font-size:13px;color:var(--tenue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scelte-importa{gap:10px}
@@ -686,7 +736,7 @@ html[data-tema="scuro"] .avviso button{color:#82531A}
   .bott{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}#splash{display:none}}
-@media print{body{position:static;height:auto;overflow:visible;display:block}#app{display:block}#barra,#lato,#strumenti,#sommario,.rimandi,.fab,#fasciaPeso,.pillola-som,#avvisi,.velo,.menu,#maniglie{display:none !important}:is(#corpo,#corpo>.tessera)>.piegato{display:block}:is(#corpo,#corpo>.tessera)>h1::before,:is(#corpo,#corpo>.tessera)>h2::before,:is(#corpo,#corpo>.tessera)>h3::before{display:none}#zona{overflow:visible}.foglio{padding:0;max-width:none}}
+@media print{body{position:static;height:auto;overflow:visible;display:block}#app{display:block}#barra,#lato,#strumenti,#sommario,.rimandi,.fab,#fasciaPeso,.pillola-som,#avvisi,.velo,.menu,#maniglie,.presa-blocco,.ombra-blocco{display:none !important}:is(#corpo,#corpo>.tessera)>.piegato{display:block}:is(#corpo,#corpo>.tessera)>h1::before,:is(#corpo,#corpo>.tessera)>h2::before,:is(#corpo,#corpo>.tessera)>h3::before{display:none}#zona{overflow:visible}.foglio{padding:0;max-width:none}}
 </style>
 </head>
 <body data-vista="elenco">
@@ -719,7 +769,7 @@ html[data-tema="scuro"] .avviso button{color:#82531A}
   <span class="cresce"></span>
   <span id="contaSel" class="nascosto"></span>
   <button class="ico nascosto" id="bUso" aria-label="folio"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
-  <span id="stato" aria-live="polite" title="salvato"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M18 3v4h-4"/></svg></span>
+  <button id="stato" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M18 3v4h-4"/></svg></button>
   <button class="ico nascosto" id="bGrezzo" aria-pressed="false" aria-label="Vista testo markdown" title="Vista testo (markdown)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m16 14 3 3 3-5"/></svg></button>
   <button class="ico" id="bCerca" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
   <button class="ico nascosto" id="bChiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -769,6 +819,9 @@ html[data-tema="scuro"] .avviso button{color:#82531A}
           <button class="att" data-img-cmd="w100" title="Tutta la colonna (di nuovo: automatica)">100%</button>
           <span class="sep"></span>
           <button class="att" data-img-cmd="bordo" title="Bordo" aria-label="Bordo"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg></button>
+          <button class="att" data-img-cmd="copia" title="Copia l'immagine" aria-label="Copia l'immagine"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg></button>
+          <button class="att" data-img-cmd="scarica" title="Scarica l'immagine" aria-label="Scarica l'immagine"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M5 19h14"/></svg></button>
+          <span class="sep"></span>
           <button class="att" data-img-cmd="elimina" title="Togli l'immagine" aria-label="Togli l'immagine"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/></svg></button>
         </div>
         <button class="avvolgi" id="bAvvolgiImm" title="Riduci la barra dell'immagine" aria-label="Riduci la barra dell'immagine"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1994,7 +2047,7 @@ return exports;
 (function(){
 'use strict';
 
-const VERSIONE_APP = '9.2';
+const VERSIONE_APP = '9.3';
 
 /* ============ utilità ============ */
 const $ = s => document.querySelector(s);
@@ -2562,6 +2615,15 @@ const EN = {
   "Tutta la colonna (di nuovo: automatica)": "Whole column (again: automatic)",
   "Bordo": "Border",
   "Togli l'immagine": "Remove the image",
+  "Copia l'immagine": "Copy the image",
+  "Scarica l'immagine": "Download the image",
+  "Immagine copiata.": "Image copied.",
+  "Immagine scaricata.": "Image downloaded.",
+  "Indirizzo dell'immagine copiato.": "Image address copied.",
+  "Questo browser non lascia copiare le immagini: usa Scarica.": "This browser doesn't allow copying images: use Download.",
+  "A sinistra": "On the left",
+  "A destra": "On the right",
+  "Puoi anche tenerla premuta e trascinarla: in cima, in fondo o su un lato si aggancia.": "You can also press and hold it, then drag it: it snaps at the top, at the bottom or on one side.",
   "Riduci la barra dell'immagine": "Collapse the image bar",
   "Sfondo": "Background",
   "Sfondo dei Fogli": "Page background",
@@ -2892,18 +2954,20 @@ const BENVENUTO_IT =
 | le opzioni di un Gruppo o di un Foglio | i tre punti, oppure tieni premuto |
 | cercare, o ritrovare gli ultimi aperti | la lente in alto |
 | tornare all'elenco | la freccia in alto, o scorri verso destra |
-| sincronizzare subito | tira giù l'elenco dall'alto |
+| sincronizzare subito | il tasto in alto a destra (con Dropbox collegato), oppure tira giù l'elenco dall'alto |
 
-Il salvataggio è automatico: l'icona in alto fa un giro quando ha salvato. Gli elementi nuovi nascono con data e ora nel nome: rinominali quando vuoi.
+Il salvataggio è automatico: l'icona in alto fa un giro quando ha salvato. Con Dropbox collegato la stessa icona resta fissa: gira mentre allinea i Fogli e, toccata, sincronizza subito. Gli elementi nuovi nascono con data e ora nel nome: rinominali quando vuoi.
 
 ## Scrivere e formattare
 
-La barra di formattazione ha i formati essenziali: titoli, **grassetto**, *corsivo*, ~~barrato~~, \`codice\`, elenchi, caselle, citazioni, tabelle e linee. Si arrotola con la freccia; nelle Impostazioni scegli se tenerla in alto, sopra la tastiera o libera di spostarsi. Tenendola premuta la trascini dove vuoi.
+La barra di formattazione ha i formati essenziali: titoli, **grassetto**, *corsivo*, ~~barrato~~, \`codice\`, elenchi, caselle, citazioni, tabelle e linee. Si arrotola con la freccia; nelle Impostazioni scegli se tenerla in alto, sopra la tastiera o libera di spostarsi; sul computer anche in verticale, a sinistra o a destra del Foglio. Tenendola premuta la trascini dove vuoi.
 
 - **Allineamento**: il pulsante con le righe allinea tutti i paragrafi del Foglio, oppure tutti i titoli dello stesso livello, secondo dove sta il cursore. A ogni tocco: sinistra, centro, destra, giustificato.
 - **Tabelle**: tocca una cella per +riga, -riga, +col, -col e per le maniglie che trascinano righe e colonne.
 - **Caselle**: accanto a un titolo compare quante ne hai spuntate, per esempio 3/5.
 - **Annulla**: la freccia curva, o Ctrl+Z, annulla anche la formattazione.
+- **Spostare le righe**: accanto a ogni riga, nel margine sinistro, compare una piccola presa (col mouse passandoci sopra, col dito sulla riga dove stai scrivendo). Trascinala e la riga cambia posto; oppure Alt + Maiuscole + freccia su o giù.
+- **Immagini**: stanno su una riga loro. Toccane una per allinearla, ridimensionarla, copiarla o scaricarla; copiando un pezzo di Foglio, le immagini scelte viaggiano con il testo.
 
 1. Negli elenchi le frecce di rientro spostano una voce
    1. e al secondo livello i numeri diventano lettere
@@ -2999,18 +3063,20 @@ const BENVENUTO_EN =
 | see the options of a Group or a Page | the three dots, or press and hold |
 | search, or find what you opened last | the magnifier at the top |
 | go back to the list | the arrow at the top, or swipe right |
-| sync right away | pull the list down from the top |
+| sync right away | the button at the top right (with Dropbox connected), or pull the list down from the top |
 
-Saving is automatic: the icon at the top spins once when it has saved. New items are born with date and time in their name: rename them whenever you like.
+Saving is automatic: the icon at the top spins once when it has saved. With Dropbox connected the same icon stays visible: it spins while syncing the Pages and, when tapped, syncs right away. New items are born with date and time in their name: rename them whenever you like.
 
 ## Writing and formatting
 
-The formatting bar has the essentials: headings, **bold**, *italic*, ~~strikethrough~~, \`code\`, lists, checkboxes, quotes, tables and lines. Roll it up with the arrow; in Settings choose whether it stays at the top, above the keyboard or free to move. Press and hold it to drag it where you like.
+The formatting bar has the essentials: headings, **bold**, *italic*, ~~strikethrough~~, \`code\`, lists, checkboxes, quotes, tables and lines. Roll it up with the arrow; in Settings choose whether it stays at the top, above the keyboard or free to move; on a computer also upright, on the left or right of the Page. Press and hold it to drag it where you like.
 
 - **Alignment**: the button with the lines aligns all the paragraphs of the Page, or all the headings of the same level, depending on where the cursor is. Each tap: left, center, right, justified.
 - **Tables**: tap a cell for +row, -row, +col, -col and for the handles that drag rows and columns.
 - **Checkboxes**: next to a heading you see how many are ticked, for example 3/5.
 - **Undo**: the curved arrow, or Ctrl+Z, undoes formatting too.
+- **Moving lines**: next to each line, in the left margin, a small handle appears (with the mouse when you hover, with a finger on the line you are writing). Drag it and the line changes place; or Alt + Shift + up or down arrow.
+- **Images**: they sit on a line of their own. Tap one to align, resize, copy or download it; when you copy a piece of a Page, the selected images travel with the text.
 
 1. In lists the indent arrows move an item
    1. and at the second level numbers become letters
@@ -3127,7 +3193,7 @@ function normalizza(a){
   delete a.impostazioni.pagina;
   const bl = a.impostazioni.barraLibera;
   a.impostazioni.barraLibera = { lato: bl && bl.lato === 'sinistra' ? 'sinistra' : 'destra', y: bl && isFinite(bl.y) ? Math.min(1, Math.max(0, +bl.y)) : 0.4 };
-  if (!['alto','tastiera','libera'].includes(a.impostazioni.barraPosizione)) a.impostazioni.barraPosizione = 'alto';
+  if (!['alto','tastiera','libera','sinistra','destra'].includes(a.impostazioni.barraPosizione)) a.impostazioni.barraPosizione = 'alto';
   if (!['auto','it','en'].includes(a.impostazioni.lingua)) a.impostazioni.lingua = 'auto';
   if (!['creazione','modifica','nome'].includes(a.impostazioni.ordineGruppi)) a.impostazioni.ordineGruppi = 'creazione';
   a.impostazioni.riordinoManuale = a.impostazioni.riordinoManuale !== false;
@@ -3512,13 +3578,65 @@ function segnaStato(t){
   const s = $('#stato');
   if (!s) return;
   const bene = t === 'salvato';
-  s.title = bene ? T('salvato') : T('non salvato');
   s.classList.toggle('male', !bene);
+  if (bene) puntoBackup();
+  /* con Dropbox collegato l'icona è il tasto della sincronizzazione: il lampo del salvataggio non serve */
+  if (s.classList.contains('sync')){ aggiornaTastoSync(); return; }
+  s.title = bene ? T('salvato') : T('non salvato');
   s.classList.remove('visibile');
   void s.offsetWidth;
   s.classList.add('visibile');
   clearTimeout(segnaStato.t);
   if (bene) segnaStato.t = setTimeout(() => s.classList.remove('visibile'), 1300);
+}
+/* 9.3: il tasto in alto a destra. Senza Dropbox resta il lampo del salvataggio; con Dropbox è sempre
+   visibile, gira durante l'allineamento, diventa rosso se c'è un errore e al tocco sincronizza. */
+const ICONA_SALVATO = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M18 3v4h-4"/></svg>';
+function aggiornaTastoSync(){
+  const s = $('#stato');
+  if (!s) return;
+  const acceso = !!SY;
+  if (s.classList.contains('sync') !== acceso){
+    s.classList.toggle('sync', acceso); s.classList.toggle('ico', acceso);
+    s.classList.remove('visibile', 'gira', 'errore');
+    s.innerHTML = acceso ? svgTratto('sincro') : ICONA_SALVATO;
+    s.tabIndex = acceso ? 0 : -1;
+    if (!acceso){ s.removeAttribute('aria-label'); s.title = T('salvato'); }
+  }
+  if (!acceso) return;
+  const male = s.classList.contains('male');
+  s.classList.toggle('gira', !!giroInCorso);
+  s.classList.toggle('errore', !giroInCorso && (male || !!SY.errore));
+  s.title = male ? T('non salvato') : statoSyncTesto();
+  s.setAttribute('aria-label', T('Sincronizza ora') + ' - ' + s.title);
+}
+function toccoSync(){
+  if (!SY) return;
+  scriviCorrente();
+  const gia = !!giroInCorso;
+  const g = sincronizza();
+  aggiornaTastoSync();
+  if (gia){ avviso(T('Allineamento in corso…')); return; }
+  g.finally(() => { if (SY) avviso(SY.errore ? statoSyncTesto() : T('Fogli allineati.')); });
+}
+/* 9.3: niente più avviso a ogni ingresso. Se c'è un backup da fare compare un puntino sull'ingranaggio:
+   aprendo le Impostazioni sparisce (per una settimana), e l'avvertenza resta nel riquadro Backup.
+   Con Dropbox collegato i Fogli hanno già una copia altrove: nessun promemoria. */
+function backupDaFare(){
+  const i = A.impostazioni;
+  if (SY || !i.modificheDaSalvare || A.fogli.length <= 2) return false;
+  return (i.ultimoBackup ? (Date.now() - new Date(i.ultimoBackup)) / GIORNO : 99) > 7;
+}
+function puntoBackup(){
+  const b = $('#bImpostazioni');
+  if (!b || !A) return;
+  const visto = A.impostazioni.backupVisto ? (Date.now() - new Date(A.impostazioni.backupVisto)) / GIORNO : 99;
+  b.classList.toggle('con-punto', backupDaFare() && visto > 7);
+}
+function vistoBackup(){
+  if (!$('#bImpostazioni').classList.contains('con-punto')) return;
+  A.impostazioni.backupVisto = oggi();
+  salvaPresto(); puntoBackup();
 }
 /* ============ markdown: resa, pulizia, riscrittura ============ */
 marked.use({ gfm:true, breaks:false, mangle:false, headerIds:false });
@@ -3650,6 +3768,8 @@ function mdVersoHtml(md){
   ripulisci(d);
   /* un'immagine da sola su una riga sta comunque dentro un paragrafo, come tutto il resto */
   [...d.children].forEach(n => { if (n.nodeName === 'IMG'){ const p = document.createElement('p'); d.insertBefore(p, n); p.appendChild(n); } });
+  /* 9.3: testo e immagine nello stesso paragrafo si dividono: l'immagine sta su una riga sua */
+  separaImmagini(d);
   /* marked avvolge in <p> le voci degli elenchi "sciolti": togliendoli, le caselle
      restano figlie dirette di <li> e il markdown torna indietro identico */
   d.querySelectorAll('li > p:only-child').forEach(par => {
@@ -3941,7 +4061,9 @@ const TRATTI = {
   collega:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   hora:'<path d="M5 20h14" opacity=".55"/><path d="M8.5 20V5"/><path d="M8.5 12.5a3.5 3.5 0 0 1 7 0V20"/><circle cx="17.5" cy="6" r="1.8" fill="currentColor" stroke="none"/>',
   copia:'<rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9 5V3.8h6V5M9.5 11h5M9.5 14.5h5"/>',
-  sincro:'<path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 12a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.3 3.5v4.2h-4.2M5.7 20.5v-4.2h4.2"/>'
+  sincro:'<path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 12a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.3 3.5v4.2h-4.2M5.7 20.5v-4.2h4.2"/>',
+  attenzione:'<path d="M12 4.5 3.5 19h17z"/><path d="M12 10v4.5M12 17v.2"/>',
+  scarica:'<path d="M12 4v10M8 10l4 4 4-4"/><path d="M5 19h14"/>'
 };
 const svgTratto = nome => '<svg class="tratto" viewBox="0 0 24 24" aria-hidden="true">' + (TRATTI[nome] || '') + '</svg>';
 
@@ -3986,7 +4108,7 @@ function disegnaLato(){
   $('#nomeQuaderno .testo').textContent = q ? q.nome : '';
   const sezQ = sezioniDi(A.impostazioni.quaderno);
   const chiuse = new Set(A.impostazioni.sezioniChiuse);
-  const tutteChiuse = sezQ.length > 0 && sezQ.every(x => chiuse.has(x.id));
+  const tutteChiuse = tuttoChiuso(sezQ);
   const bt = $('#bCollassaTutto');
   bt.innerHTML = ICONE.doppia(tutteChiuse ? 'giu' : 'su');
   bt.title = tutteChiuse ? T('Apri tutti i Gruppi') : T('Chiudi tutti i Gruppi');
@@ -4275,11 +4397,17 @@ function commutaSezione(sid){
   A.impostazioni.sezioniChiuse = [...c];
   salvaPresto(); disegnaLato();
 }
+/* 9.3: i Preferiti contano come un Gruppo: "Chiudi tutti" e "Apri tutti" valgono anche per loro */
+function tuttoChiuso(sezioni){
+  const c = new Set(A.impostazioni.sezioniChiuse), conPreferiti = preferiti().length > 0;
+  return (sezioni.length > 0 || conPreferiti) && sezioni.every(s => c.has(s.id)) && (!conPreferiti || !!A.impostazioni.preferitiChiusi);
+}
 function collassaTutto(){
   const sezioni = sezioniDi(A.impostazioni.quaderno);
   const c = new Set(A.impostazioni.sezioniChiuse);
-  const tutteChiuse = sezioni.every(s => c.has(s.id));
+  const tutteChiuse = tuttoChiuso(sezioni);
   sezioni.forEach(s => tutteChiuse ? c.delete(s.id) : c.add(s.id));
+  if (preferiti().length) A.impostazioni.preferitiChiusi = !tutteChiuse;
   A.impostazioni.sezioniChiuse = [...c];
   salva(); disegnaLato();
 }
@@ -5320,6 +5448,225 @@ function aggiornaTabella(){
   disegnaManiglie();
 }
 
+/* ============ righe che si spostano (9.3) ============ */
+/* Ogni riga del Foglio (paragrafo, titolo, immagine, tabella, citazione; negli elenchi, la singola voce)
+   si sposta sopra o sotto le altre. Col mouse compare una piccola presa nel margine sinistro, accanto
+   alla riga su cui si passa; col dito sta accanto alla riga dove c'è il cursore. Trascinandola, la riga
+   cambia posto subito e le altre si ridispongono. Un tocco senza trascinare sceglie tutta la riga.
+   Le voci di un elenco si spostano dentro il loro elenco; un titolo chiuso porta con sé il suo paragrafo.
+   Da tastiera: Alt + Maiuscole + freccia su o giù. */
+let presa = null, ombraBlocco = null, bloccoPresa = null, spostamento = null, conDito = false;
+function unitaDi(n){
+  if (n && n.nodeType === 3) n = n.parentNode;
+  if (!n || !n.closest || n === corpo() || !corpo().contains(n) || eScatola(n)) return null;
+  /* la voce di elenco più interna che ha almeno una sorella; un elenco di una voce sola si sposta intero */
+  let li = n.closest('li');
+  while (li && !(li.parentNode && /^(UL|OL)$/.test(li.parentNode.nodeName) && vociDi(li.parentNode).length > 1)) li = li.parentNode ? li.parentNode.closest('li') : null;
+  if (li && corpo().contains(li)) return li;
+  let b = n;
+  while (b && b !== corpo() && !eScatola(b.parentNode)) b = b.parentNode;
+  return !b || b === corpo() || eScatola(b) ? null : b;
+}
+/* la sorella visibile più vicina a n, prima o dopo (per una voce di elenco contano solo le voci) */
+function vicina(u, n, avanti){
+  for (n = avanti ? n.nextElementSibling : n.previousElementSibling; n; n = avanti ? n.nextElementSibling : n.previousElementSibling){
+    if ((u.nodeName !== 'LI' || n.nodeName === 'LI') && !n.classList.contains('piegato')) return n;
+  }
+  return null;
+}
+/* un titolo chiuso si sposta con tutto quello che nasconde */
+function gruppoDi(u){
+  const v = [u];
+  if (u.classList.contains('capo-piegato')) for (let n = u.nextElementSibling; n && n.classList.contains('piegato'); n = n.nextElementSibling) v.push(n);
+  return v;
+}
+/* dove sta una riga dentro al Foglio, secondo l'impaginazione (le animazioni in corso non contano) */
+function postoDi(u){
+  const op = u.offsetParent || corpo(), r = op.getBoundingClientRect(), base = $('#foglio').getBoundingClientRect();
+  return { x: r.left + op.clientLeft + u.offsetLeft - base.left, y: r.top + op.clientTop + u.offsetTop - base.top, w: u.offsetWidth, h: u.offsetHeight };
+}
+function nascondiPresa(){ if (presa && !spostamento){ presa.classList.add('nascosto'); bloccoPresa = null; } }
+function mostraPresa(u){
+  if (!presa || spostamento) return;
+  if (!u || !u.isConnected || !corrente || vistaGrezza || modo !== 'normale' || soloLettura() || u.classList.contains('piegato') || !(vicina(u, u, true) || vicina(u, u, false))){ nascondiPresa(); return; }
+  bloccoPresa = u;
+  const p = postoDi(u), cs = getComputedStyle(u), corpoPx = parseFloat(cs.fontSize) || 17;
+  const riga = parseFloat(cs.lineHeight) || corpoPx * 1.6;
+  /* accanto alla prima riga; per una voce di elenco, a sinistra del suo punto o numero */
+  const x = u.nodeName === 'LI' ? p.x - corpoPx * 1.35 - 16 : p.x - (u.parentNode === corpo() ? 19 : 15);
+  const y = p.h < 22 ? p.y + p.h / 2 - 11 : p.y + (parseFloat(cs.paddingTop) || 0) + Math.max(0, (Math.min(riga, p.h) - 22) / 2);
+  presa.style.left = Math.max(2, x) + 'px';
+  presa.style.top = y + 'px';
+  presa.classList.remove('nascosto');
+}
+function aggiornaPresa(){
+  if (!presa || spostamento || presa.classList.contains('nascosto')) return;
+  mostraPresa(bloccoPresa);
+}
+function mettiOmbra(u){
+  const p = postoDi(u), rientro = u.nodeName === 'LI' ? (parseFloat(getComputedStyle(u).fontSize) || 17) * 1.35 : 0;
+  Object.assign(ombraBlocco.style, { left:(p.x - rientro - 4) + 'px', top:(p.y - 1) + 'px', width:(p.w + rientro + 8) + 'px', height:(p.h + 2) + 'px' });
+}
+/* lo spostamento vero: il gruppo va davanti a una sorella (o in fondo); chi si muove scivola al suo posto */
+function muoviRiga(g, davantiA, scavalcate){
+  const anima = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const mossi = g.gruppo.filter(n => !n.classList.contains('piegato')).concat(scavalcate);
+  const prima = mossi.map(n => n.offsetTop);
+  if (!g.mosso){ segnaPasso('comando'); g.mosso = true; }
+  const madre = g.u.parentNode;
+  tieniCursore(() => g.gruppo.forEach(n => madre.insertBefore(n, davantiA)));
+  if (anima) mossi.forEach((n, k) => {
+    const d = prima[k] - n.offsetTop;
+    if (d && n.animate) n.animate([{ transform:'translateY(' + d + 'px)' }, { transform:'none' }], { duration:160, easing:'cubic-bezier(.2,.8,.2,1)' });
+  });
+}
+/* durante il trascinamento: la riga scavalca la vicina quando ne supera la metà */
+function riordinaTrascinando(g){
+  const u = g.u, op = u.offsetParent || corpo();
+  for (let giri = 0; giri < 60; giri++){
+    const su = g.y - (op.getBoundingClientRect().top + op.clientTop) - g.dy, giu = su + u.offsetHeight;
+    const dopo = vicina(u, u, true), prima = vicina(u, u, false);
+    if (dopo && giu > dopo.offsetTop + dopo.offsetHeight / 2){ muoviRiga(g, vicina(u, dopo, true), [dopo]); continue; }
+    if (prima && su < prima.offsetTop + prima.offsetHeight / 2){ muoviRiga(g, prima, [prima]); continue; }
+    break;
+  }
+  mettiOmbra(u);
+  const p = postoDi(u);
+  presa.style.top = (parseFloat(presa.style.top) + p.y - g.ultimoPosto) + 'px';
+  g.ultimoPosto = p.y;
+}
+/* vicino al bordo alto o basso il Foglio scorre da solo */
+function scorriTrascinando(g){
+  const z = $('#zona'), r = z.getBoundingClientRect(), M = 60;
+  g.passo = g.y < r.top + M ? -Math.min(18, Math.ceil((r.top + M - g.y) / 4)) : g.y > r.bottom - M ? Math.min(18, Math.ceil((g.y - (r.bottom - M)) / 4)) : 0;
+  if (!g.passo || g.giro) return;
+  const gira = () => {
+    g.giro = 0;
+    if (spostamento !== g || !g.passo) return;
+    const prima = z.scrollTop;
+    z.scrollTop += g.passo;
+    if (z.scrollTop !== prima) riordinaTrascinando(g);
+    g.giro = requestAnimationFrame(gira);
+  };
+  g.giro = requestAnimationFrame(gira);
+}
+/* una riga lasciata dentro a un paragrafo chiuso lo riapre: non deve sparire sotto gli occhi */
+function dopoSpostamento(u){
+  disegnaSommario();
+  if (u.classList.contains('piegato')){
+    const insieme = insiemePiegati(), chiavi = chiaviTitoli();
+    let min = livello(u) || 4;
+    for (let n = u.previousElementSibling; n; n = n.previousElementSibling){
+      const l = livello(n);
+      if (l && l < min){ insieme.delete(chiavi[titoliSommario.indexOf(n)]); min = l; }
+    }
+    disegnaSommario();
+  }
+  ripuliscElenco();
+  dopoModifica();
+}
+function scegliRiga(u){
+  const r = document.createRange();
+  r.selectNodeContents(u);
+  corpo().focus({ preventScroll:true });
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+function spostaRigaDiUno(giu){
+  if (!corrente || vistaGrezza || soloLettura() || !dentro()) return false;
+  const u = unitaDi(getSelection().anchorNode);
+  if (!u) return false;
+  const accanto = vicina(u, u, giu), g = { u, gruppo: gruppoDi(u), mosso:false };
+  if (!accanto) return true;
+  muoviRiga(g, giu ? vicina(u, accanto, true) : accanto, [accanto]);
+  dopoSpostamento(u);
+  u.scrollIntoView({ block:'nearest' });
+  return true;
+}
+function avviaSpostaRighe(){
+  const foglioEl = $('#foglio'), zona = $('#zona'), c = corpo();
+  presa = el('div','presa-blocco nascosto'); presa.innerHTML = PUNTINI_V; presa.setAttribute('aria-hidden', 'true');
+  ombraBlocco = el('div','ombra-blocco nascosto');
+  foglioEl.append(ombraBlocco, presa);
+  conDito = matchMedia('(pointer:coarse)').matches;
+  addEventListener('pointerdown', e => { conDito = e.pointerType !== 'mouse'; }, true);
+
+  /* col mouse: la presa segue la riga su cui si passa; nel margine resta quella della riga accanto */
+  let quadro = 0, ultimo = null;
+  const sotto = e => {
+    if (spostamento || conDito) return;
+    if (presa.contains(e.target)) return;
+    const r = c.getBoundingClientRect();
+    if (e.clientY < r.top || e.clientY > r.bottom){ nascondiPresa(); return; }
+    if (bloccoPresa && bloccoPresa.isConnected){
+      const b = bloccoPresa.getBoundingClientRect();
+      if (e.clientY >= b.top && e.clientY <= b.bottom && e.clientX < b.left) return;
+    }
+    let n = e.target;
+    if (!c.contains(n) || n === c || eScatola(n)) n = document.elementFromPoint(r.left + r.width / 2, e.clientY);
+    mostraPresa(unitaDi(n));
+  };
+  zona.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || spostamento) return;
+    if (e.buttons){ nascondiPresa(); return; }          /* mentre si sceglie del testo la presa non disturba */
+    ultimo = e;
+    if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; sotto(ultimo); });
+  });
+  zona.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') nascondiPresa(); });
+  c.addEventListener('keydown', e => { if (!conDito && !e.altKey && !e.ctrlKey && !e.metaKey) nascondiPresa(); });
+  /* col dito: accanto alla riga dove sta il cursore */
+  document.addEventListener('selectionchange', () => {
+    if (!conDito || spostamento) return;
+    const s = getSelection();
+    if (dentro() && s.isCollapsed) mostraPresa(unitaDi(s.anchorNode)); else nascondiPresa();
+  });
+  addEventListener('resize', aggiornaPresa);
+
+  presa.addEventListener('mousedown', e => e.preventDefault());
+  presa.addEventListener('contextmenu', e => e.preventDefault());
+  presa.addEventListener('pointerdown', e => {
+    if (e.button > 0 || spostamento || !bloccoPresa || !bloccoPresa.isConnected) return;
+    e.preventDefault();
+    try { presa.setPointerCapture(e.pointerId); } catch(err){}
+    const u = bloccoPresa, op = u.offsetParent || c;
+    spostamento = { id:e.pointerId, u, x0:e.clientX, y0:e.clientY, y:e.clientY, attivo:false, mosso:false, passo:0, giro:0,
+      dy: e.clientY - (op.getBoundingClientRect().top + op.clientTop) - u.offsetTop };
+  });
+  presa.addEventListener('pointermove', e => {
+    const g = spostamento;
+    if (!g || e.pointerId !== g.id) return;
+    g.y = e.clientY;
+    if (!g.attivo){
+      if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 5) return;
+      g.attivo = true;
+      g.gruppo = gruppoDi(g.u);
+      g.ultimoPosto = postoDi(g.u).y;
+      presa.classList.add('attiva');
+      document.body.classList.add('sposto-riga');
+      ombraBlocco.classList.remove('nascosto');
+      mettiOmbra(g.u);
+      void ombraBlocco.offsetWidth;
+      ombraBlocco.classList.add('scorre');
+    }
+    e.preventDefault();
+    riordinaTrascinando(g);
+    scorriTrascinando(g);
+  });
+  const fine = e => {
+    const g = spostamento;
+    if (!g || e.pointerId !== g.id) return;
+    spostamento = null; g.passo = 0;
+    presa.classList.remove('attiva');
+    document.body.classList.remove('sposto-riga');
+    ombraBlocco.classList.add('nascosto'); ombraBlocco.classList.remove('scorre');
+    if (!g.attivo){ if (e.type === 'pointerup' && e.pointerType === 'mouse') scegliRiga(g.u); return; }
+    if (g.mosso) dopoSpostamento(g.u);
+    mostraPresa(g.u);
+  };
+  presa.addEventListener('pointerup', fine);
+  presa.addEventListener('pointercancel', fine);
+  presa.addEventListener('touchmove', e => { if (spostamento) e.preventDefault(); }, { passive:false });
+}
+
 /* ============ tabelle: righe e colonne si spostano trascinando ============ */
 /* Sulla riga e sulla colonna dove sta il cursore compare una maniglia: si trascina e si
    lascia nel posto nuovo. La riga di intestazione resta sempre in cima. */
@@ -5558,6 +5905,7 @@ function dopoModifica(){
   aggiornaVuoto();
   aggiornaAccese();
   aggiornaTabella();
+  aggiornaPresa();
   registra();
 }
 
@@ -6218,24 +6566,43 @@ const PREFERENZE = ['lingua','tema','font','dimensione','colonna','splash','ordi
 /* ============ barra di formattazione: in alto, sopra la tastiera, oppure libera ============ */
 /* Libera: la freccia si trascina; lasciata, la barra va al bordo più vicino, come una
    calamita, e si srotola verso il lato opposto. Posizione e lato restano salvati. */
+/* 9.3: "sinistra" e "destra" sono la barra in verticale. Su schermo stretto non c'è posto accanto
+   al testo: lì la barra resta in alto, e la scelta fatta sul computer non si perde. */
+const VERTICALI = ['sinistra','destra'];
+const posBarra = () => VERTICALI.includes(A.impostazioni.barraPosizione) && stretto() ? 'alto' : A.impostazioni.barraPosizione;
 function dispostaBarra(animata){
   const i = A.impostazioni, b = $('#strumenti');
-  const pos = i.barraPosizione, lato = pos === 'libera' ? i.barraLibera.lato : 'destra';
+  const pos = posBarra(), vert = VERTICALI.includes(pos);
+  const lato = pos === 'libera' ? i.barraLibera.lato : vert ? pos : 'destra';
   b.dataset.pos = pos;
   b.dataset.lato = lato;
   document.body.dataset.barra = pos;
   b.classList.toggle('arrotolata', !i.barraAperta);
   /* la freccia indica sempre dove andrà la barra al prossimo tocco */
-  const verso = i.barraAperta ? (lato === 'destra' ? 'destra' : 'sinistra') : (lato === 'destra' ? 'sinistra' : 'destra');
+  const verso = vert ? (i.barraAperta ? 'su' : 'giu')
+    : i.barraAperta ? (lato === 'destra' ? 'destra' : 'sinistra') : (lato === 'destra' ? 'sinistra' : 'destra');
   $('#bAvvolgi').dataset.verso = verso;
   $('#bAvvolgi').title = (i.barraAperta ? T('Arrotola la barra') : T('Apri la barra')) + (pos === 'libera' ? ' ' + T('(trascina per spostarla)') : '');
-  if (pos === 'libera') posizionaLibera(animata); else { b.style.left = ''; b.style.top = ''; posizionaArrotolata(); }
+  $('#bAvvolgiImm').dataset.verso = lato === 'destra' ? 'destra' : 'sinistra';
+  if (!vert) b.style.removeProperty('--alto-barra');
+  if (pos === 'libera') posizionaLibera(animata);
+  else if (vert) posizionaVerticale();
+  else { b.style.left = ''; b.style.top = ''; posizionaArrotolata(); }
+}
+/* in verticale la barra sta sotto al sommario, accostata al bordo, alta al più quanto la parte visibile */
+function posizionaVerticale(){
+  const b = $('#strumenti'), area = $('#principale');
+  if (!VERTICALI.includes(b.dataset.pos) || !area.clientHeight) return;
+  const c = campoLibero(b);
+  b.style.setProperty('--alto-barra', Math.max(120, area.clientHeight - c.minY - MARGINE_BARRA - 8) + 'px');
+  b.style.top = c.minY + 'px';
+  b.style.left = (b.dataset.pos === 'sinistra' ? c.min : Math.max(c.min, c.largo - b.offsetWidth - MARGINE_BARRA)) + 'px';
 }
 /* arrotolata (in alto o sopra la tastiera) la barra diventa una piccola freccia sospesa a destra:
    non occupa più una riga intera e il testo si legge anche accanto a lei. In alto sta sotto al sommario. */
 function posizionaArrotolata(){
   const b = $('#strumenti');
-  if (b.dataset.pos === 'libera') return;
+  if (b.dataset.pos === 'libera' || VERTICALI.includes(b.dataset.pos)) return;
   if (!b.classList.contains('arrotolata') || b.dataset.pos !== 'alto'){ b.style.top = ''; return; }
   const som = $('#sommario');
   const sotto = som && !som.classList.contains('nascosto') && som.offsetHeight ? som.offsetTop + som.offsetHeight : 0;
@@ -6303,20 +6670,27 @@ function trascinaBarra(){
   h.addEventListener('pointerup', lascia);
   h.addEventListener('pointercancel', lascia);
   /* la barra si riposiziona quando cambia l'area (tastiera, rotazione) o la barra stessa (aperta, chiusa, mostrata) */
-  if (window.ResizeObserver){ const o = new ResizeObserver(() => { posizionaLibera(); posizionaArrotolata(); }); o.observe(area); o.observe(b); o.observe($('#sommario')); }
+  if (window.ResizeObserver){ const o = new ResizeObserver(() => { posizionaLibera(); posizionaVerticale(); posizionaArrotolata(); }); o.observe(area); o.observe(b); o.observe($('#sommario')); }
+  /* passando da schermo largo a stretto (e viceversa) la barra in verticale lascia o riprende il suo lato */
+  try { matchMedia('(max-width:899px)').addEventListener('change', () => { if (VERTICALI.includes(A.impostazioni.barraPosizione)) dispostaBarra(); }); } catch(e){}
   sganciaBarra();
 }
 /* Tenuta premuta (0,60 secondi senza muovere il dito) la barra si sgancia e si trascina, da qualunque
    posizione. Lasciata vicino al bordo alto si aggancia sotto il sommario; vicino al bordo basso
-   si aggancia in fondo, cioè sopra la tastiera quando c'è; altrove resta libera. */
+   si aggancia in fondo, cioè sopra la tastiera quando c'è; altrove resta libera.
+   9.3: su schermo largo, portando il puntatore al bordo sinistro o destro si aggancia in verticale. */
 const PRESSIONE_BARRA = 600, CALAMITA_BORDO = 40;
 function sganciaBarra(){
   const b = $('#strumenti'), area = $('#principale');
   let g = null, tocco = 0;
   const guida = el('div','guida-barra nascosto');
   area.appendChild(guida);
-  const zona = () => {
+  const zona = x => {
     const a = area.getBoundingClientRect(), r = b.getBoundingClientRect(), c = campoLibero(b);
+    if (!stretto() && x != null){
+      if (x - a.left <= CALAMITA_BORDO) return { pos:'sinistra', x:c.min - 5, y:c.minY };
+      if (a.left + c.largo - x <= CALAMITA_BORDO) return { pos:'destra', x:c.largo - c.min + 2, y:c.minY };
+    }
     if (r.top - a.top <= c.minY + CALAMITA_BORDO) return { pos:'alto', y:c.minY - 4 };
     if (r.bottom - a.top >= area.clientHeight - CALAMITA_BORDO) return { pos:'tastiera', y:area.clientHeight - b.offsetHeight - 14 };
     return null;
@@ -6327,11 +6701,18 @@ function sganciaBarra(){
     g = { x:e.clientX, y:e.clientY, id:e.pointerId, attiva:false };
     g.timer = setTimeout(() => {
       if (!g) return;
-      const r = b.getBoundingClientRect(), a = area.getBoundingClientRect();
+      let r = b.getBoundingClientRect();
+      const a = area.getBoundingClientRect(), eraVerticale = VERTICALI.includes(b.dataset.pos);
       g.attiva = true; g.dx = g.x - r.left; g.dy = g.y - r.top;
       b.dataset.pos = 'libera';
       b.classList.remove('calamita');
       b.classList.add('sganciata', 'in-volo');
+      if (eraVerticale){
+        /* staccata dal lato torna orizzontale: la si tiene per il centro, sotto al puntatore */
+        const c = campoLibero(b);
+        g.dx = b.offsetWidth / 2; g.dy = b.offsetHeight / 2;
+        r = { left: a.left + Math.max(c.min, Math.min(c.maxX, g.x - a.left - g.dx)), top: a.top + Math.max(c.minY, Math.min(c.maxY, g.y - a.top - g.dy)) };
+      }
       b.style.left = (r.left - a.left) + 'px'; b.style.top = (r.top - a.top) + 'px';
       try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){}
     }, PRESSIONE_BARRA);
@@ -6342,9 +6723,9 @@ function sganciaBarra(){
     const a = area.getBoundingClientRect(), c = campoLibero(b);
     b.style.left = Math.max(c.min, Math.min(c.maxX, e.clientX - a.left - g.dx)) + 'px';
     b.style.top = Math.max(0, Math.min(area.clientHeight - b.offsetHeight, e.clientY - a.top - g.dy)) + 'px';
-    const z = zona();
+    const z = zona(e.clientX);
     guida.classList.toggle('nascosto', !z);
-    if (z) guida.style.top = z.y + 'px';
+    if (z){ guida.classList.toggle('verticale', z.x != null); guida.style.top = z.y + 'px'; guida.style.left = z.x != null ? z.x + 'px' : ''; }
   });
   const fine = e => {
     if (!g || e.pointerId !== g.id) return;
@@ -6354,7 +6735,7 @@ function sganciaBarra(){
     tocco = Date.now();                      /* il tocco che ha spostato la barra non preme anche un pulsante */
     guida.classList.add('nascosto');
     b.classList.remove('sganciata', 'in-volo');
-    const i = A.impostazioni, z = zona();
+    const i = A.impostazioni, z = zona(e.type === 'pointerup' ? e.clientX : null);
     if (z) i.barraPosizione = z.pos;
     else {
       const a = area.getBoundingClientRect(), r = b.getBoundingClientRect(), c = campoLibero(b);
@@ -6494,8 +6875,11 @@ function pannelloImpostazioni(){
     blocco(T('Fogli'), 'file');
     gruppo(T('Ordine nell\'elenco'), [['modificata',T('Ultimi modificati')],['titolo',T('Titolo')]], 'ordinamento');
     gruppo(T('Sommario dei titoli'), [[true,T('Mostralo')],[false,T('Nascondilo')]], 'sommario');
-    gruppo(T('Barra di formattazione'), [['alto',T('In alto')],['tastiera',T('Sopra la tastiera')],['libera',T('Libera')]], 'barraPosizione',
-      T('Puoi anche tenerla premuta e trascinarla: in cima o in fondo si aggancia.'));
+    /* la barra in verticale si offre solo dove c'è posto accanto al testo */
+    gruppo(T('Barra di formattazione'), [['alto',T('In alto')],['tastiera',T('Sopra la tastiera')],['libera',T('Libera')]]
+        .concat(stretto() ? [] : [['sinistra',T('A sinistra')],['destra',T('A destra')]]), 'barraPosizione',
+      stretto() ? T('Puoi anche tenerla premuta e trascinarla: in cima o in fondo si aggancia.')
+                : T('Puoi anche tenerla premuta e trascinarla: in cima, in fondo o su un lato si aggancia.'));
 
     blocco(T('Fogli protetti'), 'lucchetto');
     const nProt = tuttiIFogli().filter(p => p.protetto).length;
@@ -6519,6 +6903,12 @@ function pannelloImpostazioni(){
     riga(T('Esporta i Fogli'), T('Uno .zip con le cartelle dei Quaderni e dei Gruppi, e le immagini.'), T('Esporta'), esportaMd);
     riga(T('Importa'), T('File di testo, archivi .zip, cartelle, backup di folio, o da un\'altra app con un\'AI. Sempre con anteprima.'), T('Importa'), () => esci(() => pannelloImporta({})));
     const q = el('p','avvertenza');
+    if (backupDaFare()){
+      const forte = el('p','avvertenza attenzione');
+      forte.innerHTML = svgTratto('attenzione');
+      forte.appendChild(el('span', null, T('Ci sono modifiche non ancora salvate in un backup.')));
+      dove.appendChild(forte);
+    }
     q.textContent = T('I Fogli vivono solo in questo browser. Se svuoti i dati del sito o cambi dispositivo, senza backup si perdono.') + ' '
       + (i.ultimoBackup ? T('Ultimo backup: {quando}.', { quando:dataBreve(i.ultimoBackup) }) : T('Non hai ancora fatto un backup.'));
     dove.appendChild(q);
@@ -6555,6 +6945,7 @@ function pannelloImpostazioni(){
     c.scrollTop = su;
   };
 
+  vistoBackup();
   dialogo(T('Impostazioni'), (c, chiudi, pie) => {
     chiudiPannello = chiudi; piede = pie; corpoP = c;
     /* lo stato della sincronizzazione si aggiorna da solo finché il pannello è aperto */
@@ -6610,7 +7001,7 @@ function timbro(){
   const d = new Date();
   return d.getFullYear() + '-' + due(d.getMonth()+1) + '-' + due(d.getDate());
 }
-function segnaBackup(){ A.impostazioni.ultimoBackup = oggi(); A.impostazioni.modificheDaSalvare = false; salvaOra(); }
+function segnaBackup(){ A.impostazioni.ultimoBackup = oggi(); A.impostazioni.modificheDaSalvare = false; salvaOra(); puntoBackup(); if (ridisegnaSync) ridisegnaSync(); }
 
 /* nel backup i Fogli protetti restano cifrati: si riaprono con la stessa password.
    Le immagini incorporate viaggiano dentro al file, in "immaginiDati". */
@@ -7518,6 +7909,7 @@ function bloccoDiImmagine(img){
 function selezionaImmagine(img, nuova){
   if (immagineScelta && immagineScelta !== img) togliClasse(immagineScelta, 'scelta');
   immagineScelta = img || null;
+  preparaDatiCopia();
   if (img){ img.classList.add('scelta'); if (nuova) barraImmagineAperta = true; }
   aggiornaBarraImmagine();
 }
@@ -7528,7 +7920,6 @@ function aggiornaBarraImmagine(){
   /* ridotta, la barra dell'immagine lascia solo un'icona nella barra del testo, che la riapre */
   barra.classList.toggle('nascosto', !ok || !barraImmagineAperta);
   $('#bApriImm').classList.toggle('nascosto', !ok || barraImmagineAperta);
-  $('#bAvvolgiImm').dataset.verso = ($('#strumenti').dataset.lato || 'destra') === 'destra' ? 'destra' : 'sinistra';
   if (!ok) return;
   const b = bloccoDiImmagine(img), al = b ? allineamentoDi(b) : 'left', w = img.getAttribute('width') || '';
   barra.querySelectorAll('[data-img-cmd]').forEach(x => {
@@ -7540,6 +7931,8 @@ function aggiornaBarraImmagine(){
 function comandoImmagine(c){
   const img = immagineScelta;
   if (!img || !corpo().contains(img)) return;
+  if (c === 'copia'){ copiaImmagine(img); return; }
+  if (c === 'scarica'){ scaricaImmagine(img); return; }
   segnaPasso('comando');
   if (c === 'sx' || c === 'centro' || c === 'dx'){
     const b = bloccoDiImmagine(img);
@@ -7563,6 +7956,274 @@ function comandoImmagine(c){
     }
   }
   aggiornaBarraImmagine(); dopoModifica();
+}
+
+/* ============ copia e taglia (9.3) ============ */
+/* Negli appunti vanno tre versioni di quello che è selezionato:
+   - testo semplice scritto da folio: una riga per blocco, un solo a capo fra le voci di un elenco,
+     "- " davanti ai punti e il numero vero ("3. ") davanti alle voci numerate;
+   - html pulito, con le immagini incorporate dentro (fuori da folio l'indirizzo provvisorio non vale);
+   - il markdown di folio, che incollato in un altro Foglio riporta formati e immagini. */
+const TIPO_FOLIO = 'text/x-folio-md';
+const vociDi = l => [...l.children].filter(x => x.nodeName === 'LI');
+const ordinale = li => (Number(li.parentNode.getAttribute('start')) || 1) + vociDi(li.parentNode).indexOf(li);
+const INVOLUCRI = /^(UL|OL|TABLE|THEAD|TBODY|TR|PRE|B|STRONG|I|EM|S|DEL|STRIKE|U|CODE|A|SPAN|MARK|SUB|SUP)$/;
+function frammentoScelto(){
+  const s = getSelection();
+  if (!s.rangeCount || s.isCollapsed) return null;
+  const r = s.getRangeAt(0);
+  if (!corpo().contains(r.commonAncestorContainer)) return null;
+  const d = document.createElement('div');
+  d.appendChild(r.cloneContents());
+  let antenato = r.commonAncestorContainer;
+  if (antenato.nodeType !== 1) antenato = antenato.parentNode;
+  /* la prima voce scelta di un elenco numerato: serve a farlo ripartire dal suo numero vero */
+  const primaVoce = l => {
+    for (let n = r.startContainer; n && n !== corpo(); n = n.parentNode) if (n.parentNode === l) return n.nodeName === 'LI' ? n : null;
+    if (r.startContainer !== l) return null;
+    let n = l.childNodes[r.startOffset] || null;
+    while (n && n.nodeName !== 'LI') n = n.nextSibling;
+    return n;
+  };
+  /* gli elenchi tagliati dall'inizio della selezione: lungo il bordo sinistro della copia */
+  const catena = [];
+  for (let n = r.startContainer; n && n !== antenato; n = n.parentNode) catena.unshift(n);
+  let copiaN = null;
+  catena.every((orig, i) => {
+    copiaN = i === 0 ? d.firstChild : copiaN.firstChild;
+    if (!copiaN || copiaN.nodeName !== orig.nodeName) return false;
+    if (orig.nodeName === 'OL'){ const v = primaVoce(orig); if (v && ordinale(v) > 1) copiaN.setAttribute('start', ordinale(v)); }
+    return true;
+  });
+  /* una selezione tutta dentro un elenco, una tabella o un tratto formattato riprende il suo involucro */
+  for (let n = antenato; n && n !== corpo() && !eScatola(n) && INVOLUCRI.test(n.nodeName); n = n.parentNode){
+    const inv = n.cloneNode(false);
+    if (n.nodeName === 'OL'){ const v = primaVoce(n); if (v && ordinale(v) > 1) inv.setAttribute('start', ordinale(v)); }
+    while (d.firstChild) inv.appendChild(d.firstChild);
+    d.appendChild(inv);
+    if (/^(UL|OL|TABLE|PRE)$/.test(n.nodeName)) break;
+  }
+  /* quello che a schermo è ripiegato non si copia, come farebbe il browser; le tessere lasciano il loro contenuto */
+  d.querySelectorAll('.piegato').forEach(n => n.remove());
+  d.querySelectorAll('section.tessera').forEach(t => { while (t.firstChild) t.parentNode.insertBefore(t.firstChild, t); t.remove(); });
+  return d;
+}
+const BLOCCO_COPIA = /^(P|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|DIV|TABLE|THEAD|TBODY|TR|HR|SECTION)$/;
+function testoDiCopia(radice){
+  const inRiga = n => {
+    if (n.nodeType === 3) return n.nodeValue.replace(/[ \t\n\r]+/g, ' ');
+    if (n.nodeType !== 1) return '';
+    const nome = n.nodeName;
+    if (nome === 'BR') return '\n';
+    if (nome === 'IMG' || nome === 'INPUT' || nome === 'UL' || nome === 'OL') return '';
+    let t = '';
+    n.childNodes.forEach(x => { t += inRiga(x); });
+    return t;
+  };
+  const righeDi = t => t.replace(/\u00a0/g, ' ').replace(/\n$/, '').split('\n').map(x => x.replace(/^ +| +$/g, ''));
+  const blocchiDi = (c, out) => {
+    let coda = null;
+    const chiudi = () => { if (coda !== null && (coda.trim() || coda.includes('\n'))) out.push(...righeDi(coda)); coda = null; };
+    c.childNodes.forEach(x => {
+      const nome = x.nodeName;
+      if (x.nodeType === 3 || (x.nodeType === 1 && !BLOCCO_COPIA.test(nome))){ coda = (coda === null ? '' : coda) + inRiga(x); return; }
+      if (x.nodeType !== 1) return;
+      chiudi();
+      if (nome === 'UL' || nome === 'OL'){
+        let k = Number(x.getAttribute('start')) || 1;
+        vociDi(x).forEach(li => {
+          const cas = li.querySelector(':scope > input[type=checkbox]');
+          const segno = (nome === 'OL' ? (k++) + '. ' : '- ') + (cas ? (cas.checked ? '[x] ' : '[ ] ') : '');
+          const rientro = ' '.repeat(nome === 'OL' ? segno.length : 2);
+          const sub = [];
+          blocchiDi(li, sub);
+          (sub.length ? sub : ['']).forEach((riga, j) => out.push((j ? rientro : segno) + riga));
+        });
+        return;
+      }
+      if (nome === 'LI'){ const sub = []; blocchiDi(x, sub); (sub.length ? sub : ['']).forEach((riga, j) => out.push((j ? '  ' : '- ') + riga)); return; }
+      if (nome === 'BLOCKQUOTE'){ const sub = []; blocchiDi(x, sub); sub.forEach(riga => out.push('> ' + riga)); return; }
+      if (nome === 'PRE'){ out.push(...x.textContent.replace(/\n$/, '').split('\n')); return; }
+      if (nome === 'HR'){ out.push('---'); return; }
+      /* tabelle: una riga per riga, le celle separate da una tabulazione (si incollano bene anche in un foglio di calcolo) */
+      if (/^(TABLE|THEAD|TBODY|TR)$/.test(nome) || (nome === 'DIV' && x.classList.contains('tabella-box'))){
+        (nome === 'TR' ? [x] : [...x.querySelectorAll('tr')]).forEach(tr =>
+          out.push([...tr.children].map(td => inRiga(td).replace(/\s+/g, ' ').trim()).join('\t')));
+        return;
+      }
+      if (nome === 'DIV' || nome === 'SECTION'){ blocchiDi(x, out); return; }
+      /* paragrafi e titoli: una riga ciascuno; un paragrafo di sole immagini non lascia una riga vuota */
+      const t = inRiga(x);
+      if (!t.trim() && x.querySelector('img')) return;
+      out.push(...righeDi(t));
+    });
+    chiudi();
+  };
+  const righe = [];
+  blocchiDi(radice, righe);
+  while (righe.length && !righe[0].trim()) righe.shift();
+  while (righe.length && !righe[righe.length - 1].trim()) righe.pop();
+  return righe.join('\n');
+}
+/* i dati delle immagini scelte si preparano appena la selezione le tocca: la copia non può aspettare il database */
+const datiCopia = new Map();               /* nome file -> indirizzo "data:" */
+const TETTO_DATI_COPIA = 24 * 1024 * 1024;
+let timerDatiCopia = 0;
+function preparaDatiCopia(){
+  clearTimeout(timerDatiCopia);
+  timerDatiCopia = setTimeout(() => {
+    if (!corrente || vistaGrezza || !idb){ datiCopia.clear(); return; }
+    const nomi = new Set();
+    if (immagineScelta && immagineScelta.getAttribute('data-img')) nomi.add(immagineScelta.getAttribute('data-img'));
+    const s = getSelection();
+    if (s.rangeCount && !s.isCollapsed && corpo().contains(s.anchorNode)){
+      const r = s.getRangeAt(0);
+      corpo().querySelectorAll('img[data-img]').forEach(i => { if (r.intersectsNode(i)) nomi.add(i.getAttribute('data-img')); });
+    }
+    [...datiCopia.keys()].forEach(k => { if (!nomi.has(k)) datiCopia.delete(k); });
+    nomi.forEach(nome => {
+      if (datiCopia.has(nome)) return;
+      leggiIdb('i:' + nome.split('.')[0]).then(x => {
+        if (!x || typeof x.b64 !== 'string') return;
+        let peso = x.b64.length;
+        datiCopia.forEach(v => { peso += v.length; });
+        if (peso <= TETTO_DATI_COPIA) datiCopia.set(nome, 'data:' + (x.tipo || 'image/jpeg') + ';base64,' + x.b64);
+      }).catch(() => {});
+    });
+  }, 180);
+}
+function htmlDiCopia(radice){
+  const d = radice.cloneNode(true);
+  d.querySelectorAll('img').forEach(i => {
+    const nome = i.getAttribute('data-img');
+    if (nome){ i.setAttribute('src', datiCopia.get(nome) || 'immagini/' + nome); i.removeAttribute('data-img'); }
+    i.removeAttribute('title');
+  });
+  d.querySelectorAll('*').forEach(n => {
+    ['contenteditable', 'data-conta', 'data-foglio'].forEach(a => n.removeAttribute(a));
+    ['capo-piegato', 'scelta', 'mancante', 'spunta-voce', 'interno', 'rotto', 'locale'].forEach(c => n.classList.remove(c));
+    if (n.hasAttribute('class') && !n.classList.length) n.removeAttribute('class');
+  });
+  return d.innerHTML;
+}
+function suCopia(e, taglia){
+  if (!corrente || vistaGrezza || !e.clipboardData) return;
+  const d = frammentoScelto();
+  if (!d){
+    /* nessun testo scelto ma un'immagine sì: si copia lei */
+    const s = getSelection(), a = document.activeElement;
+    const img = immagineScelta && corpo().contains(immagineScelta) ? immagineScelta : null;
+    if (!img || taglia || (s.rangeCount && !s.isCollapsed) || (a && /^(INPUT|TEXTAREA)$/.test(a.nodeName))) return;
+    e.preventDefault();
+    const box = document.createElement('div');
+    box.appendChild(img.cloneNode(false));
+    e.clipboardData.setData('text/html', htmlDiCopia(box));
+    try { e.clipboardData.setData(TIPO_FOLIO, htmlVersoMd(box.innerHTML)); } catch(err){}
+    copiaImmagine(img, true);
+    return;
+  }
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', testoDiCopia(d));
+  e.clipboardData.setData('text/html', htmlDiCopia(d));
+  try { e.clipboardData.setData(TIPO_FOLIO, htmlVersoMd(d.innerHTML)); } catch(err){}
+  if (taglia && !soloLettura()){ segnaPasso('comando'); esegui('delete'); ripuliscElenco(); dopoModifica(); }
+}
+/* l'immagine scelta negli appunti, come immagine vera (PNG): si incolla in qualunque app */
+function pngDi(img){
+  return new Promise((ok, ko) => {
+    try {
+      const tela = document.createElement('canvas');
+      tela.width = img.naturalWidth; tela.height = img.naturalHeight;
+      if (!tela.width || !tela.height) throw new Error('vuota');
+      tela.getContext('2d').drawImage(img, 0, 0);
+      tela.toBlob(b => b ? ok(b) : ko(new Error('conversione')), 'image/png');
+    } catch(e){ ko(e); }
+  });
+}
+async function copiaImmagine(img, zitta){
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) throw new Error('appunti');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngDi(img) })]);
+    avviso(T('Immagine copiata.'));
+  } catch(e){
+    /* un'immagine collegata dal web non si lascia leggere: si copia il suo indirizzo */
+    if (!img.getAttribute('data-img') && /^https:/i.test(img.getAttribute('src') || '')){ copia(img.getAttribute('src'), T('Indirizzo dell\'immagine copiato.')); return; }
+    if (!zitta) avviso(T('Questo browser non lascia copiare le immagini: usa Scarica.'));
+  }
+}
+async function scaricaImmagine(img){
+  const nome = img.getAttribute('data-img');
+  if (!nome){
+    const a = el('a'); a.href = img.getAttribute('src') || ''; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+    return;
+  }
+  let x = null;
+  try { x = await leggiIdb('i:' + nome.split('.')[0]); } catch(e){}
+  if (!x || typeof x.b64 !== 'string'){ avviso(T('Immagine non trovata')); return; }
+  const tipo = x.tipo || 'image/jpeg';
+  const blob = new Blob([daB64(x.b64)], { type: tipo });
+  const file = nomeFile(corrente ? corrente.titolo : 'folio') + '-' + nome.split('.')[0].slice(-4) + '.' + estensione(tipo);
+  /* su telefono si apre il pannello di condivisione (salva in galleria, invia...), sul computer si scarica */
+  if (matchMedia('(pointer:coarse)').matches) condividi(file, blob, tipo);
+  else { scarica(file, blob, tipo); avviso(T('Immagine scaricata.')); }
+}
+
+/* ============ immagini e testo (9.3) ============ */
+/* Un'immagine non divide mai la riga con il testo: sta in un paragrafo suo, sopra o sotto.
+   Un paragrafo che mescola le due cose si divide, nell'ordine in cui sono scritte. */
+function separaParagrafo(p){
+  const eImg = n => n.nodeType === 1 && n.nodeName === 'IMG';
+  const eVuoto = n => (n.nodeType === 3 && !n.nodeValue.trim()) || (n.nodeType === 1 && n.nodeName === 'BR');
+  const figli = [...p.childNodes];
+  if (!figli.some(eImg) || !figli.some(n => !eImg(n) && !eVuoto(n))) return false;
+  const gruppi = [];
+  let g = null;
+  figli.forEach(n => {
+    if (eVuoto(n)){ if (g) g.nodi.push(n); return; }
+    const tipo = eImg(n) ? 'img' : 'testo';
+    if (!g || g.tipo !== tipo){ g = { tipo, nodi:[] }; gruppi.push(g); }
+    g.nodi.push(n);
+  });
+  /* il cursore resta sul suo nodo; se era appoggiato al paragrafo, segue il nodo che aveva davanti */
+  const s = getSelection();
+  const r = s.rangeCount && p.contains(s.anchorNode) ? s.getRangeAt(0) : null;
+  const punto = r ? (r.startContainer === p ? { davanti: p.childNodes[r.startOffset] || null } : { nodo: r.startContainer, pos: r.startOffset }) : null;
+  let ultimo = null;
+  gruppi.forEach(x => {
+    while (x.nodi.length && eVuoto(x.nodi[x.nodi.length - 1])) x.nodi.pop().remove();
+    /* gli spazi rimasti sul taglio non servono più (ma non si tocca il nodo dove sta il cursore) */
+    const primo = x.nodi[0], fine = x.nodi[x.nodi.length - 1], libero = n => n.nodeType === 3 && !(punto && punto.nodo === n);
+    if (libero(primo)) primo.nodeValue = primo.nodeValue.replace(/^[ \t\n]+/, '');
+    if (libero(fine)) fine.nodeValue = fine.nodeValue.replace(/[ \t\n]+$/, '');
+    const q = document.createElement('p');
+    if (p.hasAttribute('align')) q.setAttribute('align', p.getAttribute('align'));
+    x.nodi.forEach(n => q.appendChild(n));
+    p.parentNode.insertBefore(q, p);
+    ultimo = q;
+  });
+  p.remove();
+  if (punto){
+    try {
+      const n = document.createRange();
+      if (punto.nodo && punto.nodo.isConnected) n.setStart(punto.nodo, punto.pos);
+      else if (punto.davanti && punto.davanti.isConnected) n.setStartBefore(punto.davanti);
+      else { n.selectNodeContents(ultimo); n.collapse(false); }
+      n.collapse(true);
+      s.removeAllRanges(); s.addRange(n);
+    } catch(e){}
+  }
+  return true;
+}
+function separaImmagini(contenitore){
+  let mosso = false;
+  contenitore.querySelectorAll(':scope > p > img').forEach(i => { if (i.parentNode && i.parentNode.parentNode === contenitore && separaParagrafo(i.parentNode)) mosso = true; });
+  return mosso;
+}
+/* mentre si scrive basta guardare il paragrafo dove sta il cursore */
+function separaDoveScrivo(){
+  const b = blocco();
+  return !!(b && b.nodeName === 'P' && b.querySelector(':scope > img') && separaParagrafo(b));
 }
 
 /* ============ inserimento ============ */
@@ -8465,6 +9126,7 @@ async function rientroDaDropbox(){
     try { const c = await dbx('users/get_current_account'); SY.conto = c.email || (c.name && c.name.display_name) || ''; } catch(e){}
     await salvaStatoSync();
     avviso(T('Dropbox collegato: allineo i Fogli.'));
+    aggiornaTastoSync(); puntoBackup();
   } catch(e){
     SY = null;
     avviso(T('Collegamento a Dropbox non riuscito: riprova.'), null, null, 6000);
@@ -8476,6 +9138,7 @@ function scollegaDropbox(poi){
     if (!SY) return;
     try { await dbx('auth/token/revoke'); } catch(e){}
     SY = null; clearTimeout(timerSync); impostaUso('');
+    aggiornaTastoSync(); puntoBackup();
     try { await scriviMolti([], [K_SYNC]); } catch(e){}
     avviso(T('Dropbox scollegato.'));
     if (poi) poi();
@@ -8492,9 +9155,11 @@ function sincronizza(){
   clearTimeout(timerSync);
   giroInCorso = giro().finally(() => {
     giroInCorso = null;
+    aggiornaTastoSync();
     if (ridisegnaSync) ridisegnaSync();
     if (ancoraUnGiro){ ancoraUnGiro = false; programmaSync(1500); }
   });
+  aggiornaTastoSync();
   return giroInCorso;
 }
 async function giro(){
@@ -9175,7 +9840,10 @@ async function avviaSync(){
     chiediUso(false);
   }, true);
   $('#bUso').onclick = () => chiediUso(false);
+  $('#stato').onclick = toccoSync;
   tiraPerSincronizzare();
+  aggiornaTastoSync(); puntoBackup();
+  /* all'apertura l'allineamento parte da solo: lo si vede dal tasto in alto a destra, che gira */
   if (SY) sincronizza();
 }
 /* ============ eventi ============ */
@@ -9254,7 +9922,7 @@ function collegaEventi(){
     if (!stretto() || document.body.dataset.vista !== 'foglio' || modo !== 'normale') return;
     /* dal bordo sinistro il gesto è quello di sistema, che torna già indietro da solo */
     if (e.x0 < 28) return;
-    if (e.target.closest && e.target.closest('.tabella-box,#strumenti,#maniglie,pre')) return;
+    if (e.target.closest && e.target.closest('.tabella-box,#strumenti,#maniglie,.presa-blocco,pre')) return;
     const s = getSelection();
     if (s && s.rangeCount && !s.isCollapsed) return;
     /* il gesto torna all'elenco senza toccare la cronologia: se anche il browser facesse un passo
@@ -9357,8 +10025,13 @@ function collegaEventi(){
     if (e && e.data === '[' && forseRichiamo()) return;
     if (e && e.inputType === 'insertParagraph') dopoInvio();
     ripuliscElenco();
+    /* 9.3: il testo scritto accanto a un'immagine va in un paragrafo suo (a composizione finita, su telefono) */
+    if (!(e && e.isComposing)) separaDoveScrivo();
     dopoModifica();
   });
+  c.addEventListener('compositionend', () => setTimeout(() => { if (corrente && !vistaGrezza && separaDoveScrivo()) dopoModifica(); }, 0));
+  document.addEventListener('copy', e => suCopia(e, false));
+  document.addEventListener('cut', e => suCopia(e, true));
   c.addEventListener('keyup', e => { aggiornaAccese(); aggiornaTabella(); });
   c.addEventListener('mouseup', () => { aggiornaAccese(); aggiornaTabella(); });
   c.addEventListener('focus', () => { aggiornaAccese(); aggiornaTabella(); });
@@ -9371,6 +10044,7 @@ function collegaEventi(){
     if (h){ e.preventDefault(); commutaPiega(h); }
   }, { passive:false });
   avviaTessere();
+  avviaSpostaRighe();
   /* ogni a capo crea un paragrafo vero, non un blocco anonimo */
   try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch(e){}
   $('#zona').addEventListener('click', e => {
@@ -9417,12 +10091,26 @@ function collegaEventi(){
   c.addEventListener('paste', e => {
     const d = e.clipboardData;
     if (!d) return;
+    /* 9.3: quello che è stato copiato da un Foglio torna com'era, con formati e immagini */
+    let mio = '';
+    try { mio = d.getData(TIPO_FOLIO); } catch(err){}
+    if (mio && !cellaCorrente()){
+      e.preventDefault();
+      segnaPasso('comando');
+      const t = document.createElement('div');
+      t.innerHTML = mdVersoHtml(senzaTessere(mio));
+      const uno = t.children.length === 1 && t.firstElementChild.nodeName === 'P' && !t.firstElementChild.hasAttribute('align') && !t.querySelector('img');
+      esegui('insertHTML', uno ? t.firstElementChild.innerHTML : t.innerHTML);
+      riempiImmagini(); scatole().forEach(separaImmagini); ripuliscElenco();
+      dopoModifica();
+      return;
+    }
     const testo = d.getData('text/plain');
     if (!testo) return;
     e.preventDefault();
     segnaPasso('comando');
     const pareMd = /(^|\n)\s{0,3}(#{1,3}\s|[-*]\s|\d+\.\s|>\s|\||```)/.test(testo);
-    if (pareMd && testo.length > 12){ esegui('insertHTML', mdVersoHtml(senzaTessere(testo))); riempiImmagini(); incorporaIncollate(); }
+    if (pareMd && testo.length > 12){ esegui('insertHTML', mdVersoHtml(senzaTessere(testo))); riempiImmagini(); incorporaIncollate(); scatole().forEach(separaImmagini); }
     else esegui('insertText', testo);
     dopoModifica();
   });
@@ -9452,7 +10140,7 @@ function collegaEventi(){
   };
   trascinaBarra();
 
-  document.addEventListener('selectionchange', () => { if (dentro()){ cursoreDopoCasella(); aggiornaAccese(); aggiornaTabella(); } else togliManiglie(); });
+  document.addEventListener('selectionchange', () => { preparaDatiCopia(); if (dentro()){ cursoreDopoCasella(); aggiornaAccese(); aggiornaTabella(); } else togliManiglie(); });
   /* le maniglie seguono la tabella quando scorre di lato o cambia lo schermo */
   c.addEventListener('scroll', () => { if (dentro()) disegnaManiglie(); }, true);
   addEventListener('resize', () => { if (dentro()) disegnaManiglie(); });
@@ -9463,6 +10151,11 @@ function collegaEventi(){
     if (e.key === 'Escape' && modo === 'selezione'){ esciSelezione(); return; }
     if (e.key === 'Escape' && modo === 'riordino' && !document.querySelector('.velo')){ esciRiordino(); return; }
     if (e.altKey && !cmd && k === 'n'){ e.preventDefault(); nuovoFoglio(); return; }
+    /* 9.3: Alt + Maiuscole + freccia sposta la riga dove sta il cursore */
+    if (e.altKey && e.shiftKey && !cmd && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && dentro()){
+      if (spostaRigaDiUno(e.key === 'ArrowDown')) e.preventDefault();
+      return;
+    }
     if (!cmd) return;
     if (k === 'z' && dentro()){ e.preventDefault(); e.shiftKey ? rifai() : annulla(); return; }
     if (k === 'y' && dentro()){ e.preventDefault(); rifai(); return; }
@@ -9611,12 +10304,7 @@ async function avvia(){
   }, null, null, { pieLibero:true, uscita: () => {} });
   if (scaduti) setTimeout(() => avviso(tn(scaduti, 'elemento scaduto dal cestino.', 'elementi scaduti dal cestino.')), 1400);
 
-  const i = A.impostazioni;
-  const giorni = i.ultimoBackup ? (Date.now() - new Date(i.ultimoBackup)) / GIORNO : 99;
   controllaSpazio();
-  if (i.modificheDaSalvare && A.fogli.length > 2 && giorni > 7){
-    setTimeout(() => avviso(T('Ci sono modifiche non ancora salvate in un backup.'), T('Esporta'), esportaJson, 9000), 2500);
-  }
 
   avviaSync();
 
@@ -9754,11 +10442,12 @@ window.__prova = {
   impostaModo, filtroVuoto: () => { filtro = ''; }, spunta, righeScelte, invioSuCasella, dopoInvio,
   impostaPassword, sblocca, blocca, proteggi, sproteggi, perSalvare, aggiornaCifre, salvaOra, chiuso, dispostaBarra, posizionaLibera,
   pannelloImpostazioni, esportaJson, unisci, mdDi, sbloccato,
+  unitaDi, mostraPresa, spostaRigaDiUno, testoDiCopia, frammentoScelto, separaImmagini, puntoBackup, backupDaFare, aggiornaTastoSync, tuttoChiuso,
   T, applicaLingua, lingua: () => LINGUA, allinea, mettiImmagine, selezionaImmagine, comandoImmagine, immagineScelta: () => immagineScelta,
   segnapostoImmagini, idsImmagini, conImmagini, salvaImmaginiImportate, pulisciImmagini, urlImmagini, datiImmagini, htmlCorpo,
   scegliIcona, iconaGruppo, ICONE_GRUPPI, ordinaPer, riordinaSecondo, entraRiordino, esciRiordino, spostaGruppo, sezioniDi,
   dialogoImmagine, esportaMd, menuSezione, menuQuaderno,
-  sync: { stato: () => SY, imposta: s => { SY = s; }, uso: v => { usoAcceso = v; }, impostaUso, soloLettura, usaQui, chiediUso, commutaDiario, dataDiario, nuovaTessera, sincronizza, unGiro, rientroDaDropbox, collegaDropbox, percorsiFogli, impronta, canonico, giro: () => giroInCorso },
+  sync: { stato: () => SY, imposta: s => { SY = s; aggiornaTastoSync(); puntoBackup(); }, uso: v => { usoAcceso = v; }, impostaUso, soloLettura, usaQui, chiediUso, commutaDiario, dataDiario, nuovaTessera, sincronizza, unGiro, rientroDaDropbox, collegaDropbox, percorsiFogli, impronta, canonico, giro: () => giroInCorso },
   scriviCorrente, importaTesti: (testi, sid) => {
     testi.forEach(x => A.fogli.push({ id:id(), sezioneId:sid, titolo:titoloLibero(x.titolo), md:x.md, creata:oggi(), modificata:oggi() }));
     salva(); disegnaLato();
