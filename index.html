@@ -2,7 +2,7 @@
 <html lang="it" data-tema="chiaro">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-o1B6vvEpWnqfX4q95HCe/F6QuB8ruIEsMq8TwvchJd8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-M2I6HZEFKWDMx+nueA3VCxSVm4Tf7LSXfcPuHxY1yM0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>folio</title>
 <meta name="description" content="Blocco note semplice. Le pagine restano sul tuo dispositivo.">
@@ -2047,7 +2047,7 @@ return exports;
 (function(){
 'use strict';
 
-const VERSIONE_APP = '9.3';
+const VERSIONE_APP = '9.3.1';
 
 /* ============ utilità ============ */
 const $ = s => document.querySelector(s);
@@ -6679,17 +6679,19 @@ function trascinaBarra(){
    posizione. Lasciata vicino al bordo alto si aggancia sotto il sommario; vicino al bordo basso
    si aggancia in fondo, cioè sopra la tastiera quando c'è; altrove resta libera.
    9.3: su schermo largo, portando il puntatore al bordo sinistro o destro si aggancia in verticale. */
-const PRESSIONE_BARRA = 600, CALAMITA_BORDO = 40;
+const PRESSIONE_BARRA = 600, CALAMITA_BORDO = 40, SPINTA_LATO = 24;
 function sganciaBarra(){
   const b = $('#strumenti'), area = $('#principale');
   let g = null, tocco = 0;
   const guida = el('div','guida-barra nascosto');
   area.appendChild(guida);
-  const zona = x => {
+  /* di lato: la barra si ferma contro il bordo; basta spingerla ancora un poco (o arrivare col puntatore al bordo) */
+  const zona = (x, dx) => {
     const a = area.getBoundingClientRect(), r = b.getBoundingClientRect(), c = campoLibero(b);
     if (!stretto() && x != null){
-      if (x - a.left <= CALAMITA_BORDO) return { pos:'sinistra', x:c.min - 5, y:c.minY };
-      if (a.left + c.largo - x <= CALAMITA_BORDO) return { pos:'destra', x:c.largo - c.min + 2, y:c.minY };
+      const voluta = x - a.left - (dx || 0);          /* dove starebbe la barra se il bordo non la fermasse */
+      if (x - a.left <= CALAMITA_BORDO || voluta < c.min - SPINTA_LATO) return { pos:'sinistra', x:c.min - 5, y:c.minY };
+      if (a.left + c.largo - x <= CALAMITA_BORDO || voluta > c.maxX + SPINTA_LATO) return { pos:'destra', x:c.largo - c.min + 2, y:c.minY };
     }
     if (r.top - a.top <= c.minY + CALAMITA_BORDO) return { pos:'alto', y:c.minY - 4 };
     if (r.bottom - a.top >= area.clientHeight - CALAMITA_BORDO) return { pos:'tastiera', y:area.clientHeight - b.offsetHeight - 14 };
@@ -6723,19 +6725,19 @@ function sganciaBarra(){
     const a = area.getBoundingClientRect(), c = campoLibero(b);
     b.style.left = Math.max(c.min, Math.min(c.maxX, e.clientX - a.left - g.dx)) + 'px';
     b.style.top = Math.max(0, Math.min(area.clientHeight - b.offsetHeight, e.clientY - a.top - g.dy)) + 'px';
-    const z = zona(e.clientX);
+    const z = zona(e.clientX, g.dx);
     guida.classList.toggle('nascosto', !z);
     if (z){ guida.classList.toggle('verticale', z.x != null); guida.style.top = z.y + 'px'; guida.style.left = z.x != null ? z.x + 'px' : ''; }
   });
   const fine = e => {
     if (!g || e.pointerId !== g.id) return;
-    const era = g.attiva;
+    const era = g.attiva, presaX = g.dx;
     lascia();
     if (!era) return;
     tocco = Date.now();                      /* il tocco che ha spostato la barra non preme anche un pulsante */
     guida.classList.add('nascosto');
     b.classList.remove('sganciata', 'in-volo');
-    const i = A.impostazioni, z = zona(e.type === 'pointerup' ? e.clientX : null);
+    const i = A.impostazioni, z = zona(e.type === 'pointerup' ? e.clientX : null, presaX);
     if (z) i.barraPosizione = z.pos;
     else {
       const a = area.getBoundingClientRect(), r = b.getBoundingClientRect(), c = campoLibero(b);

@@ -28,3 +28,7 @@
 16. **Incolla in Word e Outlook** [da verificare]: le immagini incorporate nell'html funzionano negli editor web; nei programmi da scrivania va provato.
 17. **iPhone e Android veri** [da verificare]: presa col dito con la tastiera aperta, copia dell'immagine (Safari chiede il gesto dell'utente), pannello di condivisione per "Scarica".
 18. **Sincronizzazione vera** [da verificare]: tasto in alto a destra con un Dropbox collegato (giro all'apertura, errore, tocco).
+
+## 9.3.1
+
+19. **Aggancio laterale della barra** [fatto]: trascinandola verso un lato la barra si ferma contro il bordo e l'aggancio scattava solo portando il puntatore fino al bordo stesso. Ora basta spingerla 24 px oltre il punto in cui si ferma (`SPINTA_LATO`); resta valido anche il puntatore al bordo. Provato da "In alto" verso sinistra e verso destra a 1.440 x 800.
