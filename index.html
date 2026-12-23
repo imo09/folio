@@ -2,7 +2,7 @@
 <html lang="it" data-tema="chiaro">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-M2I6HZEFKWDMx+nueA3VCxSVm4Tf7LSXfcPuHxY1yM0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-j2lRJV6r84cr8axJSuflCXOmieFfLNuHKesv5w3dpbQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>folio</title>
 <meta name="description" content="Blocco note semplice. Le pagine restano sul tuo dispositivo.">
@@ -2047,7 +2047,7 @@ return exports;
 (function(){
 'use strict';
 
-const VERSIONE_APP = '9.3.1';
+const VERSIONE_APP = '9.3.2';
 
 /* ============ utilità ============ */
 const $ = s => document.querySelector(s);
@@ -2623,7 +2623,7 @@ const EN = {
   "Questo browser non lascia copiare le immagini: usa Scarica.": "This browser doesn't allow copying images: use Download.",
   "A sinistra": "On the left",
   "A destra": "On the right",
-  "Puoi anche tenerla premuta e trascinarla: in cima, in fondo o su un lato si aggancia.": "You can also press and hold it, then drag it: it snaps at the top, at the bottom or on one side.",
+  "Puoi anche tenerla premuta e trascinarla: spinta in cima o in fondo si aggancia in verticale, a sinistra o a destra secondo la metà in cui la lasci.": "You can also press and hold it, then drag it: pushed to the top or bottom it snaps upright, on the left or right depending on the half where you drop it.",
   "Riduci la barra dell'immagine": "Collapse the image bar",
   "Sfondo": "Background",
   "Sfondo dei Fogli": "Page background",
@@ -6595,7 +6595,8 @@ function posizionaVerticale(){
   if (!VERTICALI.includes(b.dataset.pos) || !area.clientHeight) return;
   const c = campoLibero(b);
   b.style.setProperty('--alto-barra', Math.max(120, area.clientHeight - c.minY - MARGINE_BARRA - 8) + 'px');
-  b.style.top = c.minY + 'px';
+  /* a metà del lato, dentro al riquadro dove si vede il Foglio (sotto al sommario, senza la barra di scorrimento) */
+  b.style.top = (c.minY + Math.max(0, (area.clientHeight - c.minY - MARGINE_BARRA - b.offsetHeight) / 2)) + 'px';
   b.style.left = (b.dataset.pos === 'sinistra' ? c.min : Math.max(c.min, c.largo - b.offsetWidth - MARGINE_BARRA)) + 'px';
 }
 /* arrotolata (in alto o sopra la tastiera) la barra diventa una piccola freccia sospesa a destra:
@@ -6678,24 +6679,25 @@ function trascinaBarra(){
 /* Tenuta premuta (0,60 secondi senza muovere il dito) la barra si sgancia e si trascina, da qualunque
    posizione. Lasciata vicino al bordo alto si aggancia sotto il sommario; vicino al bordo basso
    si aggancia in fondo, cioè sopra la tastiera quando c'è; altrove resta libera.
-   9.3: su schermo largo, portando il puntatore al bordo sinistro o destro si aggancia in verticale. */
-const PRESSIONE_BARRA = 600, CALAMITA_BORDO = 40, SPINTA_LATO = 24;
+   9.3.2: su schermo largo l'aggancio in cima e in fondo diventa quello in verticale (vedi sotto). */
+const PRESSIONE_BARRA = 600, CALAMITA_BORDO = 40;
 function sganciaBarra(){
   const b = $('#strumenti'), area = $('#principale');
   let g = null, tocco = 0;
   const guida = el('div','guida-barra nascosto');
   area.appendChild(guida);
-  /* di lato: la barra si ferma contro il bordo; basta spingerla ancora un poco (o arrivare col puntatore al bordo) */
-  const zona = (x, dx) => {
+  /* 9.3.2: su schermo largo, spinta contro il bordo alto o basso la barra si mette in verticale sul lato
+     dove sta il puntatore (metà sinistra o metà destra), a metà altezza. Su schermo stretto, come prima,
+     si aggancia in cima o in fondo. Spinta di lato resta libera e orizzontale, accostata a quel lato. */
+  const zona = x => {
     const a = area.getBoundingClientRect(), r = b.getBoundingClientRect(), c = campoLibero(b);
+    const su = r.top - a.top <= c.minY + CALAMITA_BORDO, giu = r.bottom - a.top >= area.clientHeight - CALAMITA_BORDO;
+    if (!su && !giu) return null;
     if (!stretto() && x != null){
-      const voluta = x - a.left - (dx || 0);          /* dove starebbe la barra se il bordo non la fermasse */
-      if (x - a.left <= CALAMITA_BORDO || voluta < c.min - SPINTA_LATO) return { pos:'sinistra', x:c.min - 5, y:c.minY };
-      if (a.left + c.largo - x <= CALAMITA_BORDO || voluta > c.maxX + SPINTA_LATO) return { pos:'destra', x:c.largo - c.min + 2, y:c.minY };
+      const sinistra = x - a.left < c.largo / 2;
+      return { pos: sinistra ? 'sinistra' : 'destra', x: sinistra ? c.min - 5 : c.largo - c.min + 2, y:c.minY };
     }
-    if (r.top - a.top <= c.minY + CALAMITA_BORDO) return { pos:'alto', y:c.minY - 4 };
-    if (r.bottom - a.top >= area.clientHeight - CALAMITA_BORDO) return { pos:'tastiera', y:area.clientHeight - b.offsetHeight - 14 };
-    return null;
+    return su ? { pos:'alto', y:c.minY - 4 } : { pos:'tastiera', y:area.clientHeight - b.offsetHeight - 14 };
   };
   const lascia = () => { if (g && g.timer) clearTimeout(g.timer); g = null; };
   b.addEventListener('pointerdown', e => {
@@ -6725,19 +6727,22 @@ function sganciaBarra(){
     const a = area.getBoundingClientRect(), c = campoLibero(b);
     b.style.left = Math.max(c.min, Math.min(c.maxX, e.clientX - a.left - g.dx)) + 'px';
     b.style.top = Math.max(0, Math.min(area.clientHeight - b.offsetHeight, e.clientY - a.top - g.dy)) + 'px';
-    const z = zona(e.clientX, g.dx);
+    g.mossa = true; g.ux = e.clientX;
+    const z = zona(e.clientX);
     guida.classList.toggle('nascosto', !z);
     if (z){ guida.classList.toggle('verticale', z.x != null); guida.style.top = z.y + 'px'; guida.style.left = z.x != null ? z.x + 'px' : ''; }
   });
   const fine = e => {
     if (!g || e.pointerId !== g.id) return;
-    const era = g.attiva, presaX = g.dx;
+    const era = g.attiva, mossa = g.mossa, ultimoX = g.ux;
     lascia();
     if (!era) return;
     tocco = Date.now();                      /* il tocco che ha spostato la barra non preme anche un pulsante */
     guida.classList.add('nascosto');
     b.classList.remove('sganciata', 'in-volo');
-    const i = A.impostazioni, z = zona(e.type === 'pointerup' ? e.clientX : null, presaX);
+    /* tenuta premuta e lasciata senza muoverla: torna dov'era */
+    if (!mossa){ dispostaBarra(true); return; }
+    const i = A.impostazioni, z = zona(ultimoX);
     if (z) i.barraPosizione = z.pos;
     else {
       const a = area.getBoundingClientRect(), r = b.getBoundingClientRect(), c = campoLibero(b);
@@ -6881,7 +6886,7 @@ function pannelloImpostazioni(){
     gruppo(T('Barra di formattazione'), [['alto',T('In alto')],['tastiera',T('Sopra la tastiera')],['libera',T('Libera')]]
         .concat(stretto() ? [] : [['sinistra',T('A sinistra')],['destra',T('A destra')]]), 'barraPosizione',
       stretto() ? T('Puoi anche tenerla premuta e trascinarla: in cima o in fondo si aggancia.')
-                : T('Puoi anche tenerla premuta e trascinarla: in cima, in fondo o su un lato si aggancia.'));
+                : T('Puoi anche tenerla premuta e trascinarla: spinta in cima o in fondo si aggancia in verticale, a sinistra o a destra secondo la metà in cui la lasci.'));
 
     blocco(T('Fogli protetti'), 'lucchetto');
     const nProt = tuttiIFogli().filter(p => p.protetto).length;

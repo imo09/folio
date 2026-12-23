@@ -32,3 +32,9 @@
 ## 9.3.1
 
 19. **Aggancio laterale della barra** [fatto]: trascinandola verso un lato la barra si ferma contro il bordo e l'aggancio scattava solo portando il puntatore fino al bordo stesso. Ora basta spingerla 24 px oltre il punto in cui si ferma (`SPINTA_LATO`); resta valido anche il puntatore al bordo. Provato da "In alto" verso sinistra e verso destra a 1.440 x 800.
+
+## 9.3.2
+
+20. **Aggancio in verticale, regola nuova** [deciso]: su schermo largo la barra, spinta contro il bordo alto o basso, si mette in verticale sul lato della metà in cui la si rilascia (sinistra o destra) e si centra a metà altezza del riquadro del Foglio (sotto al sommario, senza la barra di scorrimento). Spinta di lato resta libera e orizzontale, accostata a quel lato, come nella 9.2. Sostituisce l'aggancio laterale dei punti 8 e 19. "In alto" e "Sopra la tastiera" su schermo largo si scelgono dalle Impostazioni; su schermo stretto il trascinamento aggancia in cima e in fondo come prima.
+21. **Pressione senza spostamento** [fatto]: la barra tenuta premuta e rilasciata senza muoverla torna dov'era.
+22. **Prove**: Chromium 1.440 x 800: da "In alto" e da "Libera" verso il bordo basso e alto, nelle due metà; rilascio di lato e al centro (resta libera); pressione senza spostamento.
