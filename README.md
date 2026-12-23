@@ -5,6 +5,7 @@ I Fogli, e le immagini incorporate, restano sul dispositivo di chi usa l'app: ne
 Dalla 8.0, se si vuole, si allineano fra i propri dispositivi in una cartella del proprio Dropbox: il browser parla solo con Dropbox.
 Dalla 9.0 importa file di testo, archivi .zip e cartelle, con anteprima e annullamento; le note di altre app arrivano con l'aiuto di un assistente AI, che riceve da folio le istruzioni.
 Dalla 9.1 un Foglio si lega a un evento, a una serie o a più eventi di [hora](https://hora.nautargo.com): hora lo crea nel Gruppo "hora", e dal Foglio "Apri in hora" riporta all'evento. Dalla 9.2 hora mostra un'anteprima del Foglio e lo può modificare, attraverso `ponte.html`.
+Dalla 9.3 le righe di un Foglio si spostano trascinandole, la copia porta con sé elenchi puliti e immagini, la barra di formattazione si aggancia anche in verticale e, con Dropbox collegato, il tasto di sincronizzazione resta fisso in alto a destra.
 L'app parla italiano e inglese (Notebook, Group, Page).
 
 Online su [folio.nautargo.com](https://folio.nautargo.com).
@@ -31,7 +32,7 @@ Si sostituiscono i file con quelli della nuova versione. Il numero di versione �
 e `sw.js`: chi ha l'app installata riceve l'aggiornamento entro un paio di riaperture.
 
 Chi modifica `index.html` deve ricalcolare l'impronta dei due script nella regola di sicurezza (riga 5): il comando
-è in `_progetto/folio-istruzioni-9.0.md`, punto 129. Novità della 9.1 e 9.2 in `_progetto/folio-handoff-9.1.md` e `_progetto/folio-handoff-9.2.md`. Anche `ponte.html` ha la sua impronta nella riga 5.
+è in `_progetto/folio-istruzioni-9.0.md`, punto 129. Novità della 9.1, 9.2 e 9.3 in `_progetto/folio-handoff-9.1.md`, `_progetto/folio-handoff-9.2.md` e `_progetto/folio-handoff-9.3.md`. Anche `ponte.html` ha la sua impronta nella riga 5.
 
 ## Caratteri
 
@@ -40,4 +41,4 @@ trasformato in un tracciato SVG dentro `index.html`: l'app non carica caratteri 
 
 ## Versione
 
-9.2
+9.3
