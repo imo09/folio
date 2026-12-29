@@ -2,19 +2,19 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fMFCxzvg15sKjJwR7p4FPRDxuylnX3MG8XhCE8hd9TY='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CnJdJ8KBcPTgND+ipYtWRGCitR7W2nbJviWLH1EXiqE='">
 <meta name="robots" content="noindex">
-<title>folio - ponte per hora</title>
+<title>folio - ponte per zenit</title>
 </head>
 <body>
 <script>
-/* folio 9.2 - ponte per hora. hora (hora.nautargo.com) apre questa pagina in modo invisibile per leggere,
-   creare o riscrivere i Fogli legati ai suoi eventi. Risponde solo a hora. Se una finestra di folio è aperta,
+/* folio 9.3.3 - ponte per zenit (prima hora). zenit (zenit.nautargo.com) apre questa pagina in modo invisibile per leggere,
+   creare o riscrivere i Fogli legati ai suoi eventi. Risponde solo a zenit; i messaggi tengono il vecchio nome "hora". Se una finestra di folio è aperta,
    chiede a lei (che ha i dati in memoria); altrimenti lavora sull'archivio, senza mai crearne uno nuovo. */
 (function () {
   'use strict';
-  var AMMESSI = /^(https:\/\/hora\.nautargo\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
-  var DB = 'folio', NEG = 'dati', HORA = 'https://hora.nautargo.com/';
+  var AMMESSI = /^(https:\/\/(zenit|hora)\.nautargo\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+  var DB = 'folio', NEG = 'dati', HORA = 'https://zenit.nautargo.com/';
   var canale = ('BroadcastChannel' in self) ? new BroadcastChannel('folio') : null;
   var attese = {}, genitore = null;
   var ora = function () { return new Date().toISOString(); };
@@ -105,13 +105,13 @@
         var imp = s.impostazioni || {};
         var qid = s.quaderni.some(function (q) { return q.id === imp.quaderno; }) ? imp.quaderno : s.quaderni[0].id;
         s.sezioni = Array.isArray(s.sezioni) ? s.sezioni : [];
-        var sz = s.sezioni.find(function (x) { return x.quadernoId === qid && x.nome === 'hora'; });
-        if (!sz) { sz = { id: nuovoId(), quadernoId: qid, nome: 'hora', creata: ora() }; s.sezioni.push(sz); }
-        var base = pulita(d.titolo, 120) || 'Nota da hora', titolo = base, n = 2;
+        var sz = s.sezioni.find(function (x) { return x.quadernoId === qid && x.nome === 'zenit'; }) || s.sezioni.find(function (x) { return x.quadernoId === qid && x.nome === 'hora'; });
+        if (!sz) { sz = { id: nuovoId(), quadernoId: qid, nome: 'zenit', creata: ora() }; s.sezioni.push(sz); }
+        var base = pulita(d.titolo, 120) || 'Nota da zenit', titolo = base, n = 2;
         var presi = (s.fogli || []).concat((s.cestino && s.cestino.fogli) || []).map(function (x) { return piano(x.titolo || ''); });
         while (presi.indexOf(piano(titolo)) >= 0) titolo = base + ' (' + (n++) + ')';
         var quando = pulita(d.quando, 200);
-        var md = (quando ? quando.replace(/([\\`*_[\]<>#|])/g, '\\$1') + '\n\n' : '') + '[Apri in hora](' + HORA + '#nota=' + encodeURIComponent(hid) + ')\n\n';
+        var md = (quando ? quando.replace(/([\\`*_[\]<>#|])/g, '\\$1') + '\n\n' : '') + '[Apri in zenit](' + HORA + '#nota=' + encodeURIComponent(hid) + ')\n\n';
         var meta = { id: nuovoId(), sezioneId: sz.id, titolo: titolo, creata: ora(), modificata: ora(), hora: hid };
         s.fogli.push(meta);
         if (!(await scrivi(db, [['struttura', s], ['f:' + meta.id, { md: md }]]))) return { ok: false };
