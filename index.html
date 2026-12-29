@@ -2,7 +2,7 @@
 <html lang="it" data-tema="chiaro">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-j2lRJV6r84cr8axJSuflCXOmieFfLNuHKesv5w3dpbQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yx0vceP6m/ZHHJUbs/7mefYfLQKQi6vzZvy8MWk+1Y0=' 'sha256-4IXs0daZ3/08TFoMN42UdFlzUWSn4Am409/HISvCJu8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>folio</title>
 <meta name="description" content="Blocco note semplice. Le pagine restano sul tuo dispositivo.">
@@ -2047,7 +2047,7 @@ return exports;
 (function(){
 'use strict';
 
-const VERSIONE_APP = '9.3.2';
+const VERSIONE_APP = '9.3.3';
 
 /* ============ utilità ============ */
 const $ = s => document.querySelector(s);
@@ -2799,12 +2799,12 @@ const EN = {
   "Rilascia per sincronizzare": "Release to sync",
   "Tira per sincronizzare": "Pull to sync",
   "Fogli allineati.": "Pages synced.",
-  /* 9.1: collegamento con hora */
-  "Apri in hora": "Open in hora",
-  "Nota da hora": "Note from hora",
-  "Foglio creato da hora.": "Page created from hora.",
+  /* 9.1: collegamento con zenit (prima hora) */
+  "Apri in zenit": "Open in zenit",
+  "Nota da zenit": "Note from zenit",
+  "Foglio creato da zenit.": "Page created from zenit.",
   "Copia collegamento": "Copy link",
-  "Collegamento copiato: incollalo in hora.": "Link copied: paste it in hora.",
+  "Collegamento copiato: incollalo in zenit.": "Link copied: paste it in zenit.",
   "Questo Foglio non è su questo dispositivo.": "This Page is not on this device.",
   /* 9.0 */
   "Copia testo": "Copy text",
@@ -4059,7 +4059,7 @@ const TRATTI = {
   info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>',
   stampa:'<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 14h10v6H7z"/>',
   collega:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  hora:'<path d="M5 20h14" opacity=".55"/><path d="M8.5 20V5"/><path d="M8.5 12.5a3.5 3.5 0 0 1 7 0V20"/><circle cx="17.5" cy="6" r="1.8" fill="currentColor" stroke="none"/>',
+  hora:'<circle cx="12" cy="12" r="8" opacity=".55"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>',
   copia:'<rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9 5V3.8h6V5M9.5 11h5M9.5 14.5h5"/>',
   sincro:'<path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 12a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.3 3.5v4.2h-4.2M5.7 20.5v-4.2h4.2"/>',
   attenzione:'<path d="M12 4.5 3.5 19h17z"/><path d="M12 10v4.5M12 17v.2"/>',
@@ -6227,8 +6227,8 @@ function menuFoglio(p, x, y){
       }) },
     { testo:T('Informazioni sul Foglio'), icona:'info', fai: () => infoFoglio(p) },
     /* 9.1: collegamento con hora, per legare il Foglio a un evento o a una serie */
-    { testo:T('Copia collegamento'), icona:'collega', fai: () => copia(FOLIO_URL + '#foglio=' + encodeURIComponent(p.id), T('Collegamento copiato: incollalo in hora.')) },
-    ...(p.hora ? [{ testo:T('Apri in hora'), icona:'hora', fai: () => apriHora(p.hora) }] : []),
+    { testo:T('Copia collegamento'), icona:'collega', fai: () => copia(FOLIO_URL + '#foglio=' + encodeURIComponent(p.id), T('Collegamento copiato: incollalo in zenit.')) },
+    ...(p.hora ? [{ testo:T('Apri in zenit'), icona:'hora', fai: () => apriHora(p.hora) }] : []),
     { testo:T('Seleziona Fogli'), icona:'seleziona', fai: () => entraSelezione('fogli') },
     '-',
     /* le tre forme di condivisione stanno in un secondo menu, per non allungare questo */
@@ -10331,9 +10331,10 @@ async function avvia(){
   }
 }
 
-/* collegamento con hora (9.1). hora apre folio con #hora?id=...&t=titolo&q=quando: il Foglio legato
-   a quell'id si apre, o nasce nel Gruppo "hora" del Quaderno aperto. #foglio=<id> apre un Foglio qualsiasi. */
-const HORA_URL = 'https://hora.nautargo.com/', FOLIO_URL = 'https://folio.nautargo.com/';
+/* collegamento con zenit, che fino alla 9.3.2 si chiamava hora (9.1). zenit apre folio con #hora?id=...&t=titolo&q=quando
+   (indirizzo, campo "hora" dei Fogli e messaggi tengono il vecchio nome): il Foglio legato
+   a quell'id si apre, o nasce nel Gruppo "zenit" del Quaderno aperto (in quello "hora", se c'è già). #foglio=<id> apre un Foglio qualsiasi. */
+const HORA_URL = 'https://zenit.nautargo.com/', FOLIO_URL = 'https://folio.nautargo.com/';
 const rigaPulita = (v, max) => String(v || '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 function apriHora(hid){ window.open(HORA_URL + '#nota=' + encodeURIComponent(hid), '_blank', 'noopener'); }
 function fermaHash(){ try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* niente */ } }
@@ -10361,18 +10362,18 @@ function creaPerHora(hid, titolo, quando){
   let p = A.fogli.find(x => x.hora === hid);
   if (p) return { p, nuovo:false };
   const qid = A.impostazioni.quaderno;
-  let s = sezioniDi(qid).find(x => x.nome === 'hora');
-  if (!s){ s = { id:id(), quadernoId:qid, nome:nomeSezioneLibero(qid, 'hora'), creata:oggi() }; A.sezioni.push(s); }
-  const torna = '[' + T('Apri in hora') + '](' + HORA_URL + '#nota=' + encodeURIComponent(hid) + ')';
+  let s = sezioniDi(qid).find(x => x.nome === 'zenit') || sezioniDi(qid).find(x => x.nome === 'hora');
+  if (!s){ s = { id:id(), quadernoId:qid, nome:nomeSezioneLibero(qid, 'zenit'), creata:oggi() }; A.sezioni.push(s); }
+  const torna = '[' + T('Apri in zenit') + '](' + HORA_URL + '#nota=' + encodeURIComponent(hid) + ')';
   const md = (quando ? quando.replace(/([\\`*_[\]<>#|])/g, '\\$1') + '\n\n' : '') + torna + '\n\n';
-  p = { id:id(), sezioneId:s.id, titolo:titoloLibero(titolo || T('Nota da hora')), md, creata:oggi(), modificata:oggi(), hora:hid };
+  p = { id:id(), sezioneId:s.id, titolo:titoloLibero(titolo || T('Nota da zenit')), md, creata:oggi(), modificata:oggi(), hora:hid };
   A.fogli.push(p);
   salva(); disegnaLato();
   return { p, nuovo:true };
 }
 function apriDaHora(hid, titolo, quando){
   const r = creaPerHora(hid, titolo, quando);
-  if (r.nuovo) setTimeout(() => avviso(T('Foglio creato da hora.')), 300);
+  if (r.nuovo) setTimeout(() => avviso(T('Foglio creato da zenit.')), 300);
   apri(r.p.id);
 }
 

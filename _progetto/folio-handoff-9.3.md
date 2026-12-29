@@ -38,3 +38,11 @@
 20. **Aggancio in verticale, regola nuova** [deciso]: su schermo largo la barra, spinta contro il bordo alto o basso, si mette in verticale sul lato della metà in cui la si rilascia (sinistra o destra) e si centra a metà altezza del riquadro del Foglio (sotto al sommario, senza la barra di scorrimento). Spinta di lato resta libera e orizzontale, accostata a quel lato, come nella 9.2. Sostituisce l'aggancio laterale dei punti 8 e 19. "In alto" e "Sopra la tastiera" su schermo largo si scelgono dalle Impostazioni; su schermo stretto il trascinamento aggancia in cima e in fondo come prima.
 21. **Pressione senza spostamento** [fatto]: la barra tenuta premuta e rilasciata senza muoverla torna dov'era.
 22. **Prove**: Chromium 1.440 x 800: da "In alto" e da "Libera" verso il bordo basso e alto, nelle due metà; rilascio di lato e al centro (resta libera); pressione senza spostamento.
+
+## 9.3.3
+
+1. hora ora si chiama zenit e sta su `https://zenit.nautargo.com`: il ponte risponde al nuovo indirizzo (e ancora al vecchio), "Apri in zenit" e i collegamenti di ritorno dei Fogli nuovi portano al nuovo indirizzo.
+2. I Fogli nuovi nascono nel Gruppo "zenit"; se nel Quaderno c'è già il Gruppo "hora" si continua a usare quello.
+3. Restano con il vecchio nome, per non rompere i dati: l'indirizzo `#hora?id=...`, il campo `hora` dei Fogli, i messaggi `{ hora: ... }` del ponte.
+4. Nei Fogli già creati il collegamento scritto nel testo punta ancora al vecchio indirizzo: dal menu del Foglio "Apri in zenit" porta a quello giusto.
+5. Impronte della regola di sicurezza ricalcolate in `index.html` e `ponte.html`.

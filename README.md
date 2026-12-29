@@ -4,7 +4,7 @@ Blocco note calmo, a pagine, di nautargo. Il Quaderno contiene i Gruppi, il Grup
 I Fogli, e le immagini incorporate, restano sul dispositivo di chi usa l'app: nessun account, nessun server.
 Dalla 8.0, se si vuole, si allineano fra i propri dispositivi in una cartella del proprio Dropbox: il browser parla solo con Dropbox.
 Dalla 9.0 importa file di testo, archivi .zip e cartelle, con anteprima e annullamento; le note di altre app arrivano con l'aiuto di un assistente AI, che riceve da folio le istruzioni.
-Dalla 9.1 un Foglio si lega a un evento, a una serie o a più eventi di [hora](https://hora.nautargo.com): hora lo crea nel Gruppo "hora", e dal Foglio "Apri in hora" riporta all'evento. Dalla 9.2 hora mostra un'anteprima del Foglio e lo può modificare, attraverso `ponte.html`.
+Dalla 9.1 un Foglio si lega a un evento, a una serie o a più eventi di [zenit](https://zenit.nautargo.com) (fino alla 9.3.2 "hora"): zenit lo crea nel Gruppo "zenit", e dal Foglio "Apri in zenit" riporta all'evento. Dalla 9.2 zenit mostra un'anteprima del Foglio e lo può modificare, attraverso `ponte.html`.
 Dalla 9.3 le righe di un Foglio si spostano trascinandole, la copia porta con sé elenchi puliti e immagini, la barra di formattazione si aggancia anche in verticale e, con Dropbox collegato, il tasto di sincronizzazione resta fisso in alto a destra.
 L'app parla italiano e inglese (Notebook, Group, Page).
 
@@ -22,7 +22,7 @@ Online su [folio.nautargo.com](https://folio.nautargo.com).
 | `icona-maschera-512.png` | icona a tutto campo, per le forme di Android |
 | `icona-180.png` | icona a tutto campo per iPhone, che arrotonda da solo |
 | `icona-mono-512.png` | icona a un colore, per i temi di Android |
-| `ponte.html` | pagina invisibile con cui hora legge, crea e modifica i Fogli legati ai suoi eventi |
+| `ponte.html` | pagina invisibile con cui zenit legge, crea e modifica i Fogli legati ai suoi eventi |
 | `CNAME` | collega il repository a `folio.nautargo.com` |
 | `_progetto/` | istruzioni, handoff e mockup: GitHub Pages non la pubblica |
 
@@ -41,4 +41,4 @@ trasformato in un tracciato SVG dentro `index.html`: l'app non carica caratteri 
 
 ## Versione
 
-9.3.2
+9.3.3
